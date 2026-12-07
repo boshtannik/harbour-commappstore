@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Community Apps
+Name[ru]=Приложения сообщества
+Comment=Harpoon Store community catalog
+Comment[ru]=Каталог приложений сообщества Harpoon Store
+Icon=harbour-commappstore
+Exec=harbour-commappstore
+
+[X-Sailjail]
+Sandboxing=Disabled
