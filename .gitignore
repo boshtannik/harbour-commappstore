@@ -1,3 +1,6 @@
 /target
 **/target
 *.rpm
+__pycache__/
+*.pyc
+/icon-drafts/

@@ -2,11 +2,13 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Sailfish.Share 1.0
 import "../components"
+import "../components/Navigation.js" as Navigation
 
 // Full app card pushed from a list, search result, developer or another card.
-// Horizontal swipes browse through the source list; an auto-hiding bottom
-// panel keeps back navigation and installation within thumb reach without
-// conflicting with PageStack back gestures.
+// Horizontal swipes browse through the source list. The current index follows
+// the pager's contentX so every card becomes active and loads its details as
+// soon as it is swiped in. A compact back affordance hides after a moment;
+// installation lives at the bottom of the card's pull-down menu.
 Page {
     id: page
 
@@ -28,7 +30,6 @@ Page {
     readonly property string shareUrl: (currentApp.repo_url
                                         || (currentCard ? currentCard.installLink : "")
                                         || "")
-    property bool panelVisible: true
 
     backNavigation: modelApps.length <= 1
 
@@ -39,20 +40,26 @@ Page {
     }
 
     function revealPanel() {
-        panelVisible = true
-        if (isMovingAny())
-            hideTimer.stop()
-        else
-            hideTimer.restart()
+        backButton.show()
     }
 
     function handleScrollActivity() {
-        if (isMovingAny()) {
-            panelVisible = true
-            hideTimer.stop()
-        } else if (panelVisible) {
-            hideTimer.restart()
-        }
+        if (isMovingAny())
+            backButton.hold()
+        else
+            backButton.release()
+    }
+
+    // ListView.currentIndex is not updated by a manual horizontal swipe on
+    // this Qt version, so ListView.isCurrentItem would stay on the first card
+    // and the swiped-in cards would never load their details.
+    function syncCurrentIndex() {
+        if (pager.width <= 0 || modelApps.length === 0)
+            return
+        var idx = Math.round(pager.contentX / pager.width)
+        idx = Math.max(0, Math.min(idx, modelApps.length - 1))
+        if (idx !== pager.currentIndex)
+            pager.currentIndex = idx
     }
 
     function openFromMore(id, moreApps) {
@@ -92,7 +99,7 @@ Page {
         if (status === PageStatus.Active)
             revealPanel()
         else
-            hideTimer.stop()
+            backButton.hide()
     }
 
     Component.onCompleted: {
@@ -103,16 +110,6 @@ Page {
             pager.positionViewAtIndex(idx, ListView.Beginning)
         }
         revealPanel()
-    }
-
-    Timer {
-        id: hideTimer
-        interval: 3000
-        repeat: false
-        onTriggered: {
-            if (!page.isMovingAny())
-                page.panelVisible = false
-        }
     }
 
     ShareAction {
@@ -130,7 +127,7 @@ Page {
             top: parent.top
             left: parent.left
             right: parent.right
-            bottom: bottomPanel.top
+            bottom: parent.bottom
         }
         orientation: ListView.Horizontal
         model: page.modelApps
@@ -152,6 +149,8 @@ Page {
                 positionViewAtIndex(currentIndex, ListView.Beginning)
             }
         }
+        onContentXChanged: page.syncCurrentIndex()
+        onMovementEnded: page.syncCurrentIndex()
         onMovingChanged: page.handleScrollActivity()
         onDraggingChanged: page.handleScrollActivity()
         onCurrentIndexChanged: page.revealPanel()
@@ -170,7 +169,10 @@ Page {
                 id: cardFlickable
 
                 anchors.fill: parent
+                // Leave room below the card so the floating back button can
+                // never cover the last row of content.
                 contentHeight: card.height + Theme.paddingLarge
+                               + Theme.itemSizeSmall + Theme.paddingMedium
                 flickableDirection: Flickable.VerticalFlick
 
                 onMovingChanged: {
@@ -192,7 +194,7 @@ Page {
 
                     onDeveloperClicked: pageStack.push(Qt.resolvedUrl("DeveloperPage.qml"),
                                                        { username: username })
-                    onCategoryClicked: app.navigateToCategory(slug)
+                    onCategoryClicked: Navigation.toCategory(pageStack, slug)
                     onAppClicked: page.openFromMore(id, card.moreApps)
                     onScreenshotClicked: pageStack.push(Qt.resolvedUrl("ScreenshotPage.qml"),
                                                         { screenshots: list, currentIndex: index })
@@ -201,68 +203,32 @@ Page {
 
                 AppMenu {
                     showShare: page.shareUrl.length > 0
+                    showInstall: page.currentCard !== null && page.currentCard.canInstall
 
                     onAboutRequested: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
-                    onExploreRequested: app.navigateToMode("explore")
-                    onSearchRequested: app.navigateToMode("search")
+                    onExploreRequested: Navigation.toMode(pageStack, "explore")
+                    onSearchRequested: Navigation.toMode(pageStack, "search")
                     onShareRequested: page.shareApp()
+                    onInstallRequested: {
+                        if (page.currentCard)
+                            page.currentCard.openExternal(page.currentCard.installLink,
+                                                          Labels.installError())
+                    }
                 }
             }
         }
     }
 
-    Rectangle {
-        id: bottomPanel
+    FloatingBackButton {
+        id: backButton
 
         anchors {
             left: parent.left
-            right: parent.right
             bottom: parent.bottom
+            leftMargin: Theme.paddingMedium
+            bottomMargin: Theme.paddingMedium
         }
-        height: page.panelVisible ? Theme.itemSizeMedium : 0
-        opacity: page.panelVisible ? 1.0 : 0.0
-        enabled: page.panelVisible
-        clip: true
-        color: Theme.rgba(Theme.highlightBackgroundColor, 0.15)
-
-        Behavior on height {
-            NumberAnimation {
-                duration: 200
-                easing.type: Easing.InOutQuad
-            }
-        }
-
-        Behavior on opacity {
-            FadeAnimation { duration: 150 }
-        }
-
-        IconButton {
-            id: backButton
-
-            anchors {
-                left: parent.left
-                leftMargin: Theme.paddingSmall
-                verticalCenter: parent.verticalCenter
-            }
-            icon.source: "image://theme/icon-m-back"
-            onClicked: pageStack.pop()
-        }
-
-        Button {
-            anchors {
-                right: parent.right
-                rightMargin: Theme.horizontalPageMargin
-                verticalCenter: parent.verticalCenter
-            }
-            preferredWidth: Theme.buttonWidthSmall
-            visible: page.currentCard !== null && page.currentCard.canInstall
-            text: Labels.installShort()
-            onClicked: {
-                if (page.currentCard)
-                    page.currentCard.openExternal(page.currentCard.installLink,
-                                                  Labels.installError())
-            }
-        }
+        onClicked: pageStack.pop()
     }
 
     ErrorBanner {

@@ -1,6 +1,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
+import "../components/Navigation.js" as Navigation
 
 // Developer profile with the deliberately small app list from the API.
 Page {
@@ -109,8 +110,8 @@ Page {
             showRefresh: true
 
             onAboutRequested: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
-            onExploreRequested: app.navigateToMode("explore")
-            onSearchRequested: app.navigateToMode("search")
+            onExploreRequested: Navigation.toMode(pageStack, "explore")
+            onSearchRequested: Navigation.toMode(pageStack, "search")
             onRefreshRequested: page.reload()
         }
     }

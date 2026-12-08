@@ -2,7 +2,9 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
 
-// Home section: three sorted rows of apps, each with an "All" action.
+// Home section: three sorted rows of apps. The whole section header is one
+// click target, so the title, the "All ›" label and the gap between them all
+// open the full list for that section.
 //
 // The list fills the whole page and owns the header, so the pull-down menu is
 // attached to a full-screen flickable and drops from the very top of the

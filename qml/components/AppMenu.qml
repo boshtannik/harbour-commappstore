@@ -9,6 +9,7 @@ PullDownMenu {
 
     property bool showRefresh: false
     property bool showShare: false
+    property bool showInstall: false
     property bool showExplore: true
     property bool showSearch: true
 
@@ -17,6 +18,7 @@ PullDownMenu {
     signal searchRequested()
     signal refreshRequested()
     signal shareRequested()
+    signal installRequested()
 
     MenuItem {
         text: Labels.about()
@@ -45,5 +47,13 @@ PullDownMenu {
         visible: menu.showShare
         text: Labels.share()
         onClicked: menu.shareRequested()
+    }
+
+    // Install lives at the very bottom of the card menu so there is no
+    // separate bottom panel or primary button competing with the back arrow.
+    MenuItem {
+        visible: menu.showInstall
+        text: Labels.install()
+        onClicked: menu.installRequested()
     }
 }

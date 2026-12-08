@@ -38,6 +38,7 @@ Item {
         items = apps.concat([null])
         pager.currentIndex = 0
         pager.positionViewAtBeginning()
+        backButton.show()
         defer.defer(function() { root.hintArmed = true })
     }
 
@@ -49,6 +50,33 @@ Item {
         hintRight.stop()
         hintStartTimer.stop()
         hintDismissed()
+    }
+
+    // ListView.currentIndex does not follow a manual horizontal swipe on this
+    // Qt version. Without this, every card after the first stays inactive and
+    // never loads its description, packages or "more from developer" list.
+    function syncCurrentIndex() {
+        if (pager.width <= 0 || items.length === 0)
+            return
+        var idx = Math.round(pager.contentX / pager.width)
+        idx = Math.max(0, Math.min(idx, items.length - 1))
+        if (idx !== pager.currentIndex)
+            pager.currentIndex = idx
+    }
+
+    function isMovingAny() {
+        if (pager.moving || pager.dragging)
+            return true
+        var item = pager.currentItem
+        var flick = item ? item.flickableItem : null
+        return flick !== null && (flick.moving || flick.dragging)
+    }
+
+    function handleBackActivity() {
+        if (isMovingAny())
+            backButton.hold()
+        else
+            backButton.release()
     }
 
     Defer {
@@ -70,7 +98,13 @@ Item {
         cacheBuffer: width
         clip: true
 
+        onContentXChanged: root.syncCurrentIndex()
+        onMovementEnded: root.syncCurrentIndex()
+        onMovingChanged: root.handleBackActivity()
+        onDraggingChanged: root.handleBackActivity()
+
         onCurrentIndexChanged: {
+            backButton.show()
             if (root.hintArmed)
                 root.dismissHint()
         }
@@ -83,13 +117,24 @@ Item {
 
             property var appData: root.items[index]
             property bool currentItem: ListView.isCurrentItem
+            property alias flickableItem: cardFlickable
 
             SilicaFlickable {
                 id: cardFlickable
 
                 anchors.fill: parent
                 contentHeight: contentColumn.height + Theme.paddingLarge
+                               + Theme.itemSizeSmall + Theme.paddingMedium
                 flickableDirection: Flickable.VerticalFlick
+
+                onMovingChanged: {
+                    if (delegateItem.currentItem)
+                        root.handleBackActivity()
+                }
+                onDraggingChanged: {
+                    if (delegateItem.currentItem)
+                        root.handleBackActivity()
+                }
 
                 Column {
                     id: contentColumn
@@ -97,19 +142,8 @@ Item {
                     width: parent.width
 
                     PageHeader {
-                        id: cardHeader
                         width: parent.width
                         title: Labels.randomExplore()
-                    }
-
-                    IconButton {
-                        parent: cardHeader.extraContent
-                        anchors {
-                            left: parent.left
-                            verticalCenter: parent.verticalCenter
-                        }
-                        icon.source: "image://theme/icon-m-back"
-                        onClicked: root.homeRequested()
                     }
 
                     Item {
@@ -124,6 +158,7 @@ Item {
                         visible: delegateItem.appData !== null
                         appData: delegateItem.appData || ({})
                         active: delegateItem.currentItem && root.visible
+                        showInstallAction: false
 
                         onDeveloperClicked: root.developerRequested(username)
                         onCategoryClicked: root.categoryRequested(slug)
@@ -166,12 +201,27 @@ Item {
 
                 AppMenu {
                     showExplore: false
+                    showInstall: card.canInstall
 
                     onAboutRequested: root.aboutRequested()
                     onSearchRequested: root.searchRequested()
+                    onInstallRequested: card.openExternal(card.installLink,
+                                                          Labels.installError())
                 }
             }
         }
+    }
+
+    FloatingBackButton {
+        id: backButton
+
+        anchors {
+            left: parent.left
+            bottom: parent.bottom
+            leftMargin: Theme.paddingMedium
+            bottomMargin: Theme.paddingMedium
+        }
+        onClicked: root.homeRequested()
     }
 
     // First-launch gesture hint: the standard Silica finger animation swipes
