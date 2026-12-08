@@ -118,6 +118,9 @@ QtObject {
     function exploreHint() {
         return qsTr("Swipe sideways to see the next app. Swipe on screenshots to browse them.")
     }
+    function backHint() {
+        return qsTr("Swipe right at the bottom to go back.")
+    }
     function exploreEnd(count) {
         return qsTr("You have seen all %1 apps").arg(count)
     }

@@ -296,6 +296,11 @@
         <translation>Свайпните в сторону, чтобы увидеть следующее приложение. Свайп по скриншотам листает их.</translation>
     </message>
     <message>
+        <location filename="../qml/components/Labels.qml" line="122" />
+        <source>Swipe right at the bottom to go back.</source>
+        <translation>Свайпните вправо внизу, чтобы вернуться назад.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/Labels.qml" line="119" />
         <source>You have seen all %1 apps</source>
         <translation>Вы посмотрели все приложения: %1</translation>

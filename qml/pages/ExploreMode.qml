@@ -15,8 +15,8 @@ Item {
 
     property var apps: []
     property var items: []
-    property bool showHint: false
-    property bool hintNotified: false
+    // 0 — no hint, 1 — card swipe hint, 2 — back swipe hint.
+    property int hintStage: 0
     property bool hintArmed: false
 
     signal aboutRequested()
@@ -27,29 +27,65 @@ Item {
     signal appRequested(int id)
     signal screenshotRequested(var list, int index)
     signal errorOccurred(string message)
-    signal hintDismissed()
 
     function shuffle() {
         hintArmed = false
+        hintStage = 0
+        hintCycleTimer.stop()
         hintLeft.stop()
         hintRight.stop()
+        hintBack.stop()
         hintStartTimer.stop()
         apps = Store.explore(Date.now())
         items = apps.concat([null])
         pager.currentIndex = 0
         pager.positionViewAtBeginning()
-        backButton.show()
         defer.defer(function() { root.hintArmed = true })
     }
 
-    function dismissHint() {
-        if (!showHint || hintNotified)
-            return
-        hintNotified = true
+    // Called on every touch while a hint is up. The first touch moves from the
+    // card hint to the back hint, the second one closes the hints.
+    function advanceHint() {
+        if (hintStage === 1) {
+            hintStage = 0
+            hintCycleTimer.stop()
+            hintLeft.stop()
+            hintRight.stop()
+            startBackHint()
+        } else if (hintStage === 2) {
+            finishHints()
+        }
+    }
+
+    function beginHints() {
+        hintArmed = false
+        if (Hints.swipePending) {
+            hintStage = 1
+            Hints.markSwipeShown()
+            hintLeft.start()
+        } else if (Hints.backPending) {
+            startBackHint()
+        }
+    }
+
+    function startBackHint() {
+        if (Hints.backPending) {
+            hintStage = 2
+            Hints.markBackShown()
+            hintBack.start()
+        } else {
+            finishHints()
+        }
+    }
+
+    function finishHints() {
+        hintStage = 0
+        hintArmed = false
+        hintCycleTimer.stop()
+        hintStartTimer.stop()
         hintLeft.stop()
         hintRight.stop()
-        hintStartTimer.stop()
-        hintDismissed()
+        hintBack.stop()
     }
 
     // ListView.currentIndex does not follow a manual horizontal swipe on this
@@ -62,21 +98,6 @@ Item {
         idx = Math.max(0, Math.min(idx, items.length - 1))
         if (idx !== pager.currentIndex)
             pager.currentIndex = idx
-    }
-
-    function isMovingAny() {
-        if (pager.moving || pager.dragging)
-            return true
-        var item = pager.currentItem
-        var flick = item ? item.flickableItem : null
-        return flick !== null && (flick.moving || flick.dragging)
-    }
-
-    function handleBackActivity() {
-        if (isMovingAny())
-            backButton.hold()
-        else
-            backButton.release()
     }
 
     Defer {
@@ -100,14 +121,6 @@ Item {
 
         onContentXChanged: root.syncCurrentIndex()
         onMovementEnded: root.syncCurrentIndex()
-        onMovingChanged: root.handleBackActivity()
-        onDraggingChanged: root.handleBackActivity()
-
-        onCurrentIndexChanged: {
-            backButton.show()
-            if (root.hintArmed)
-                root.dismissHint()
-        }
 
         delegate: Item {
             id: delegateItem
@@ -126,15 +139,6 @@ Item {
                 contentHeight: contentColumn.height + Theme.paddingLarge
                                + Theme.itemSizeSmall + Theme.paddingMedium
                 flickableDirection: Flickable.VerticalFlick
-
-                onMovingChanged: {
-                    if (delegateItem.currentItem)
-                        root.handleBackActivity()
-                }
-                onDraggingChanged: {
-                    if (delegateItem.currentItem)
-                        root.handleBackActivity()
-                }
 
                 Column {
                     id: contentColumn
@@ -212,16 +216,31 @@ Item {
         }
     }
 
-    FloatingBackButton {
-        id: backButton
-
+    SwipeBackArea {
         anchors {
             left: parent.left
             bottom: parent.bottom
             leftMargin: Theme.paddingMedium
             bottomMargin: Theme.paddingMedium
         }
-        onClicked: root.homeRequested()
+        onTriggered: root.homeRequested()
+    }
+
+    // Any touch while a hint is up hides it. The card hint hands over to the
+    // back hint on the first touch; the second touch ends the hint session.
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.hintStage !== 0
+        z: 99
+        onPressed: root.advanceHint()
+    }
+
+    // Second hint, after the card-swipe one: back is a swipe in the corner
+    // where the floating button used to be.
+    BackSwipeHint {
+        id: hintBack
+
+        anchors.fill: parent
     }
 
     // First-launch gesture hint: the standard Silica finger animation swipes
@@ -238,7 +257,7 @@ Item {
             topMargin: Theme.itemSizeLarge
         }
         height: Theme.itemSizeExtraLarge + 2 * Theme.paddingLarge
-        visible: root.showHint && root.apps.length > 1
+        visible: root.hintStage === 1 && root.apps.length > 1
         z: 100
 
         TouchInteractionHint {
@@ -250,7 +269,7 @@ Item {
             loops: 1
 
             onRunningChanged: {
-                if (!running && root.showHint && root.visible)
+                if (!running && root.hintStage === 1)
                     hintRight.start()
             }
         }
@@ -264,8 +283,8 @@ Item {
             loops: 1
 
             onRunningChanged: {
-                if (!running && root.showHint)
-                    root.dismissHint()
+                if (!running && root.hintStage === 1)
+                    hintCycleTimer.restart()
             }
         }
     }
@@ -274,7 +293,9 @@ Item {
         width: parent.width
         anchors.bottom: parent.bottom
         text: Labels.exploreHint()
-        opacity: root.showHint && (hintLeft.running || hintRight.running) ? 1.0 : 0.0
+        opacity: root.hintStage === 1
+                 && (hintLeft.running || hintRight.running || hintCycleTimer.running)
+                 ? 1.0 : 0.0
         visible: opacity > 0
         z: 100
 
@@ -286,9 +307,22 @@ Item {
 
         interval: 1200
         repeat: false
-        running: root.showHint && root.visible && root.hintArmed
+        running: root.visible && root.hintArmed && root.hintStage === 0
                  && root.apps.length > 1
 
-        onTriggered: hintLeft.start()
+        onTriggered: root.beginHints()
+    }
+
+    // Small gap between the left and right card-swipe demonstrations while the
+    // user has not touched the screen yet.
+    Timer {
+        id: hintCycleTimer
+
+        interval: 500
+        repeat: false
+        onTriggered: {
+            if (root.hintStage === 1)
+                hintLeft.start()
+        }
     }
 }

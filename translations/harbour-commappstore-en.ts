@@ -296,6 +296,11 @@
         <translation>Swipe sideways to see the next app. Swipe on screenshots to browse them.</translation>
     </message>
     <message>
+        <location filename="../qml/components/Labels.qml" line="122" />
+        <source>Swipe right at the bottom to go back.</source>
+        <translation>Swipe right at the bottom to go back.</translation>
+    </message>
+    <message>
         <location filename="../qml/components/Labels.qml" line="119" />
         <source>You have seen all %1 apps</source>
         <translation>You have seen all %1 apps</translation>

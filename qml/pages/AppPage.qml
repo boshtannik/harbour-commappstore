@@ -7,8 +7,8 @@ import "../components/Navigation.js" as Navigation
 // Full app card pushed from a list, search result, developer or another card.
 // Horizontal swipes browse through the source list. The current index follows
 // the pager's contentX so every card becomes active and loads its details as
-// soon as it is swiped in. A compact back affordance hides after a moment;
-// installation lives at the bottom of the card's pull-down menu.
+// soon as it is swiped in. Back is a left-to-right swipe in the bottom-left
+// corner; installation lives at the bottom of the card's pull-down menu.
 Page {
     id: page
 
@@ -32,23 +32,6 @@ Page {
                                         || "")
 
     backNavigation: modelApps.length <= 1
-
-    function isMovingAny() {
-        var flick = pager.currentItem ? pager.currentItem.flickableItem : null
-        return pager.moving || pager.dragging
-               || (flick !== null && (flick.moving || flick.dragging))
-    }
-
-    function revealPanel() {
-        backButton.show()
-    }
-
-    function handleScrollActivity() {
-        if (isMovingAny())
-            backButton.hold()
-        else
-            backButton.release()
-    }
 
     // ListView.currentIndex is not updated by a manual horizontal swipe on
     // this Qt version, so ListView.isCurrentItem would stay on the first card
@@ -95,11 +78,14 @@ Page {
         shareAction.trigger()
     }
 
+    // Show the back-swipe hint at most once per opened card. Hints keeps the
+    // global count, so the hint is only ever shown a couple of times.
+    property bool backHintShownHere: false
+
     onStatusChanged: {
-        if (status === PageStatus.Active)
-            revealPanel()
-        else
-            backButton.hide()
+        if (status === PageStatus.Active && !backHintShownHere
+                && Hints.backPending && !backHint.running)
+            backHintTimer.restart()
     }
 
     Component.onCompleted: {
@@ -109,7 +95,20 @@ Page {
             pager.currentIndex = idx
             pager.positionViewAtIndex(idx, ListView.Beginning)
         }
-        revealPanel()
+    }
+
+    Timer {
+        id: backHintTimer
+
+        interval: 800
+        repeat: false
+        onTriggered: {
+            if (!Hints.backPending)
+                return
+            page.backHintShownHere = true
+            Hints.markBackShown()
+            backHint.start()
+        }
     }
 
     ShareAction {
@@ -151,9 +150,6 @@ Page {
         }
         onContentXChanged: page.syncCurrentIndex()
         onMovementEnded: page.syncCurrentIndex()
-        onMovingChanged: page.handleScrollActivity()
-        onDraggingChanged: page.handleScrollActivity()
-        onCurrentIndexChanged: page.revealPanel()
 
         delegate: Item {
             id: delegateItem
@@ -169,20 +165,10 @@ Page {
                 id: cardFlickable
 
                 anchors.fill: parent
-                // Leave room below the card so the floating back button can
-                // never cover the last row of content.
+                // Leave room below the card for the back-swipe area.
                 contentHeight: card.height + Theme.paddingLarge
                                + Theme.itemSizeSmall + Theme.paddingMedium
                 flickableDirection: Flickable.VerticalFlick
-
-                onMovingChanged: {
-                    if (delegateItem.currentItem)
-                        page.handleScrollActivity()
-                }
-                onDraggingChanged: {
-                    if (delegateItem.currentItem)
-                        page.handleScrollActivity()
-                }
 
                 AppCard {
                     id: card
@@ -219,16 +205,28 @@ Page {
         }
     }
 
-    FloatingBackButton {
-        id: backButton
-
+    SwipeBackArea {
         anchors {
             left: parent.left
             bottom: parent.bottom
             leftMargin: Theme.paddingMedium
             bottomMargin: Theme.paddingMedium
         }
-        onClicked: pageStack.pop()
+        onTriggered: pageStack.pop()
+    }
+
+    BackSwipeHint {
+        id: backHint
+
+        anchors.fill: parent
+    }
+
+    // Any touch hides the hint, as soon as it appears.
+    MouseArea {
+        anchors.fill: parent
+        enabled: backHint.running
+        z: 99
+        onPressed: backHint.stop()
     }
 
     ErrorBanner {

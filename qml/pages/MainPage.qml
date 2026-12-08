@@ -1,6 +1,5 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
-import Nemo.Configuration 1.0
 import "../components"
 
 // Root page. Apps, Search and Explore are modes of this page; lists and cards
@@ -9,7 +8,6 @@ Page {
     id: page
 
     property string mode: "apps"
-    property bool exploreHintSeen: false
     property bool pendingSearchFocus: false
 
     function scheduleSearchFocus() {
@@ -92,24 +90,6 @@ Page {
         searchMode.selectCategory(slug)
     }
 
-    ConfigurationGroup {
-        id: config
-        path: "/apps/harbour-commappstore"
-
-        ConfigurationValue {
-            id: hintSeen
-            key: "/exploreHintSeen"
-            defaultValue: false
-        }
-    }
-
-    onExploreHintSeenChanged: {
-        hintSeen.value = exploreHintSeen
-        hintSeen.sync()
-    }
-
-    Component.onCompleted: exploreHintSeen = hintSeen.value === true
-
     AppsMode {
         id: appsMode
 
@@ -140,7 +120,6 @@ Page {
 
         anchors.fill: parent
         visible: page.mode === "explore"
-        showHint: !page.exploreHintSeen
 
         onAboutRequested: page.openAbout()
         onSearchRequested: page.setMode("search")
@@ -150,7 +129,6 @@ Page {
         onAppRequested: page.openAppById(id)
         onScreenshotRequested: page.openScreenshot(list, index)
         onErrorOccurred: banner.show(message)
-        onHintDismissed: page.exploreHintSeen = true
     }
 
     ErrorBanner {
