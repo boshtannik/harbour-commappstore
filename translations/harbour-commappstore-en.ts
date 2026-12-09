@@ -291,14 +291,9 @@
         <translation>Administrator</translation>
     </message>
     <message>
-        <location filename="../qml/components/Labels.qml" line="116" />
-        <source>Swipe sideways to see the next app. Swipe on screenshots to browse them.</source>
-        <translation>Swipe sideways to see the next app. Swipe on screenshots to browse them.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/Labels.qml" line="122" />
-        <source>Swipe right at the bottom to go back.</source>
-        <translation>Swipe right at the bottom to go back.</translation>
+        <location filename="../qml/components/Labels.qml" line="118" />
+        <source>Swipe to navigate</source>
+        <translation>Swipe to navigate</translation>
     </message>
     <message>
         <location filename="../qml/components/Labels.qml" line="119" />

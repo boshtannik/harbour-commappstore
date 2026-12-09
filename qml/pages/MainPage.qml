@@ -1,66 +1,28 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
+import "../components/Navigation.js" as Navigation
 
-// Root page. Apps, Search and Explore are modes of this page; lists and cards
-// are pushed on top so the system back gesture and scroll positions work.
+// Root page. It shows the home sections; lists, search, cards and Random
+// explore are pushed on top so the system back gesture and scroll positions
+// work for all of them.
 Page {
     id: page
 
-    property string mode: "apps"
-    property bool pendingSearchFocus: false
+    property bool isMainPage: true
 
-    function scheduleSearchFocus() {
-        if (status === PageStatus.Active)
-            defer.defer(function() { searchMode.focusField() })
-        else
-            pendingSearchFocus = true
+    function openSearch(category) {
+        pageStack.push(Qt.resolvedUrl("SearchPage.qml"),
+                       { initialCategory: category || "" })
     }
 
-    function setMode(next) {
-        if (next === mode) {
-            if (next === "explore")
-                exploreMode.shuffle()
-            else if (next === "search")
-                scheduleSearchFocus()
-            return
-        }
-
-        if (mode === "search")
-            searchMode.unfocus()
-        pendingSearchFocus = false
-        mode = next
-
-        if (next === "explore")
-            exploreMode.shuffle()
-        else if (next === "search")
-            scheduleSearchFocus()
-    }
-
-    onStatusChanged: {
-        if (status === PageStatus.Active && pendingSearchFocus) {
-            pendingSearchFocus = false
-            if (mode === "search")
-                defer.defer(function() { searchMode.focusField() })
-        }
-    }
-
-    Defer {
-        id: defer
+    function openExplore() {
+        Navigation.toExplore(pageStack, Qt.resolvedUrl("ExplorePage.qml"))
     }
 
     function openApp(apps, index) {
-        if (!apps || apps.length === 0)
-            return
-        var safeIndex = (index !== undefined && index >= 0 && index < apps.length) ? index : 0
-        pageStack.push(Qt.resolvedUrl("AppPage.qml"),
-                       { apps: apps, initialIndex: safeIndex })
-    }
-
-    function openAppById(id) {
-        var found = Store.summary(id)
-        if (found)
-            openApp([found], 0)
+        Navigation.openApps(pageStack, Qt.resolvedUrl("AppPage.qml"),
+                            apps, index)
     }
 
     function openList(sort) {
@@ -84,51 +46,16 @@ Page {
         pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
     }
 
-    function openCategory(slug) {
-        setMode("search")
-        pendingSearchFocus = false
-        searchMode.selectCategory(slug)
-    }
-
     AppsMode {
         id: appsMode
 
         anchors.fill: parent
-        visible: page.mode === "apps"
 
         onAboutRequested: page.openAbout()
-        onExploreRequested: page.setMode("explore")
-        onSearchRequested: page.setMode("search")
+        onExploreRequested: page.openExplore()
+        onSearchRequested: page.openSearch("")
         onSortRequested: page.openList(key)
         onAppActivated: page.openApp(apps, index)
-    }
-
-    SearchMode {
-        id: searchMode
-
-        anchors.fill: parent
-        visible: page.mode === "search"
-
-        onAboutRequested: page.openAbout()
-        onExploreRequested: page.setMode("explore")
-        onHomeRequested: page.setMode("apps")
-        onAppActivated: page.openApp(apps, index)
-    }
-
-    ExploreMode {
-        id: exploreMode
-
-        anchors.fill: parent
-        visible: page.mode === "explore"
-
-        onAboutRequested: page.openAbout()
-        onSearchRequested: page.setMode("search")
-        onHomeRequested: page.setMode("apps")
-        onDeveloperRequested: page.openDeveloper(username)
-        onCategoryRequested: page.openCategory(slug)
-        onAppRequested: page.openAppById(id)
-        onScreenshotRequested: page.openScreenshot(list, index)
-        onErrorOccurred: banner.show(message)
     }
 
     ErrorBanner {

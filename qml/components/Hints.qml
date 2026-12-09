@@ -2,18 +2,17 @@ pragma Singleton
 import QtQuick 2.6
 import Nemo.Configuration 1.0
 
-// How many times each gesture hint has been shown. Hints are shown a couple of
-// times and then never again, but the counter remembers partial progress.
+// How many times the card-navigation hint has been shown. The single hint
+// explains that the bottom panel pages cards left and right; it counts as one
+// show and a tap closes it.
 Item {
     id: root
 
-    readonly property int maxShows: 2
+    // The hint is shown repeatedly while testing the new hint.
+    readonly property int maxShows: 3
 
-    property int swipeShown: 0
-    property int backShown: 0
-
-    readonly property bool swipePending: swipeShown < maxShows
-    readonly property bool backPending: backShown < maxShows
+    property int showCount: 0
+    readonly property bool pending: showCount < maxShows
 
     visible: false
     width: 0
@@ -23,35 +22,30 @@ Item {
         path: "/apps/harbour-commappstore"
 
         ConfigurationValue {
-            id: swipeValue
-            key: "/swipeHintCount"
-            defaultValue: 0
-        }
-        ConfigurationValue {
-            id: backValue
-            key: "/backHintCount"
+            id: showValue
+            key: "/cardHintShows"
             defaultValue: 0
         }
     }
 
     Component.onCompleted: {
-        swipeShown = Math.max(0, Math.min(maxShows, Number(swipeValue.value) || 0))
-        backShown = Math.max(0, Math.min(maxShows, Number(backValue.value) || 0))
+        var stored = Number(showValue.value)
+        if (isNaN(stored))
+            stored = 0
+        showCount = Math.max(0, Math.min(maxShows, stored))
     }
 
-    function markSwipeShown() {
-        if (swipeShown >= maxShows)
+    function markShown() {
+        if (showCount >= maxShows)
             return
-        swipeShown = swipeShown + 1
-        swipeValue.value = swipeShown
-        swipeValue.sync()
+        showCount = showCount + 1
+        showValue.value = showCount
+        showValue.sync()
     }
 
-    function markBackShown() {
-        if (backShown >= maxShows)
-            return
-        backShown = backShown + 1
-        backValue.value = backShown
-        backValue.sync()
+    function reset() {
+        showCount = 0
+        showValue.value = 0
+        showValue.sync()
     }
 }

@@ -291,14 +291,9 @@
         <translation>Администратор</translation>
     </message>
     <message>
-        <location filename="../qml/components/Labels.qml" line="116" />
-        <source>Swipe sideways to see the next app. Swipe on screenshots to browse them.</source>
-        <translation>Свайпните в сторону, чтобы увидеть следующее приложение. Свайп по скриншотам листает их.</translation>
-    </message>
-    <message>
-        <location filename="../qml/components/Labels.qml" line="122" />
-        <source>Swipe right at the bottom to go back.</source>
-        <translation>Свайпните вправо внизу, чтобы вернуться назад.</translation>
+        <location filename="../qml/components/Labels.qml" line="118" />
+        <source>Swipe to navigate</source>
+        <translation>Свайп для навигации</translation>
     </message>
     <message>
         <location filename="../qml/components/Labels.qml" line="119" />

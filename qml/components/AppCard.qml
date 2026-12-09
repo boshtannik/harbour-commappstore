@@ -415,8 +415,11 @@ Column {
                         Image {
                             id: shotImage
                             anchors.fill: parent
-                            visible: !shot.failed
-                            source: modelData
+                            // Catalog summaries include screenshot URLs. Only
+                            // download them for the card the user is actually
+                            // looking at, never for cached neighbours.
+                            visible: root.active && !shot.failed
+                            source: root.active ? modelData : ""
                             fillMode: Image.PreserveAspectFit
                             asynchronous: true
                             cache: true
@@ -761,7 +764,7 @@ Column {
                         rightMargin: Theme.horizontalPageMargin
                         verticalCenter: parent.verticalCenter
                     }
-                    source: "image://theme/icon-m-chevron"
+                    source: "image://theme/icon-m-next"
                     color: Theme.secondaryColor
                 }
 

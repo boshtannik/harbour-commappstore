@@ -113,13 +113,10 @@ QtObject {
         return role
     }
 
-    // === Explore =========================================================
+    // === Card navigation and Explore =====================================
 
-    function exploreHint() {
-        return qsTr("Swipe sideways to see the next app. Swipe on screenshots to browse them.")
-    }
-    function backHint() {
-        return qsTr("Swipe right at the bottom to go back.")
+    function cardNavHint() {
+        return qsTr("Swipe to navigate")
     }
     function exploreEnd(count) {
         return qsTr("You have seen all %1 apps").arg(count)

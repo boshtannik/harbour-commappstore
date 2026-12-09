@@ -5,10 +5,9 @@ import "../components"
 import "../components/Navigation.js" as Navigation
 
 // Full app card pushed from a list, search result, developer or another card.
-// Horizontal swipes browse through the source list. The current index follows
-// the pager's contentX so every card becomes active and loads its details as
-// soon as it is swiped in. Back is a left-to-right swipe in the bottom-left
-// corner; installation lives at the bottom of the card's pull-down menu.
+// The shared CardDeck owns the pager, the bottom navigation panel and the
+// hints, so this page only wires the card signals to the page stack. Back is
+// the standard Sailfish gesture: the card no longer swipes sideways.
 Page {
     id: page
 
@@ -19,33 +18,14 @@ Page {
     readonly property var modelApps: (apps && apps.length > 0)
                                      ? apps
                                      : (appData && appData.id !== undefined ? [appData] : [])
-    readonly property var currentCard: pager.currentItem ? pager.currentItem.cardItem : null
-    readonly property var currentApp: {
-        if (currentCard)
-            return currentCard.info
-        if (modelApps.length > 0 && pager.currentIndex >= 0 && pager.currentIndex < modelApps.length)
-            return modelApps[pager.currentIndex]
-        return ({})
-    }
+    readonly property var currentCard: deck.currentCard
+    readonly property var currentApp: currentCard ? currentCard.info : ({})
     readonly property string shareUrl: (currentApp.repo_url
                                         || (currentCard ? currentCard.installLink : "")
                                         || "")
 
-    backNavigation: modelApps.length <= 1
-
-    // ListView.currentIndex is not updated by a manual horizontal swipe on
-    // this Qt version, so ListView.isCurrentItem would stay on the first card
-    // and the swiped-in cards would never load their details.
-    function syncCurrentIndex() {
-        if (pager.width <= 0 || modelApps.length === 0)
-            return
-        var idx = Math.round(pager.contentX / pager.width)
-        idx = Math.max(0, Math.min(idx, modelApps.length - 1))
-        if (idx !== pager.currentIndex)
-            pager.currentIndex = idx
-    }
-
-    function openFromMore(id, moreApps) {
+    function openFromMore(id) {
+        var moreApps = currentCard ? currentCard.moreApps : []
         var resolved = []
         var targetIndex = 0
         if (moreApps && moreApps.length > 0) {
@@ -65,8 +45,8 @@ Page {
             resolved = [single]
             targetIndex = 0
         }
-        pageStack.push(Qt.resolvedUrl("AppPage.qml"),
-                       { apps: resolved, initialIndex: targetIndex })
+        Navigation.openApps(pageStack, Qt.resolvedUrl("AppPage.qml"),
+                            resolved, targetIndex)
     }
 
     function shareApp() {
@@ -78,155 +58,40 @@ Page {
         shareAction.trigger()
     }
 
-    // Show the back-swipe hint at most once per opened card. Hints keeps the
-    // global count, so the hint is only ever shown a couple of times.
-    property bool backHintShownHere: false
-
-    onStatusChanged: {
-        if (status === PageStatus.Active && !backHintShownHere
-                && Hints.backPending && !backHint.running)
-            backHintTimer.restart()
-    }
-
-    Component.onCompleted: {
-        if (pager.width > 0 && modelApps.length > 0) {
-            pager.positioned = true
-            var idx = Math.max(0, Math.min(initialIndex, modelApps.length - 1))
-            pager.currentIndex = idx
-            pager.positionViewAtIndex(idx, ListView.Beginning)
-        }
-    }
-
-    Timer {
-        id: backHintTimer
-
-        interval: 800
-        repeat: false
-        onTriggered: {
-            if (!Hints.backPending)
-                return
-            page.backHintShownHere = true
-            Hints.markBackShown()
-            backHint.start()
-        }
-    }
-
     ShareAction {
         id: shareAction
         title: page.currentApp.name || ""
         mimeType: "text/x-url"
     }
 
-    ListView {
-        id: pager
-
-        property bool positioned: false
-
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-        }
-        orientation: ListView.Horizontal
-        model: page.modelApps
-        snapMode: ListView.SnapOneItem
-        flickableDirection: Flickable.HorizontalFlick
-        boundsBehavior: Flickable.StopAtBounds
-        cacheBuffer: width
-        clip: true
-
-        onWidthChanged: {
-            if (width <= 0 || page.modelApps.length === 0)
-                return
-            if (!positioned) {
-                positioned = true
-                var idx = Math.max(0, Math.min(page.initialIndex, page.modelApps.length - 1))
-                currentIndex = idx
-                positionViewAtIndex(idx, ListView.Beginning)
-            } else {
-                positionViewAtIndex(currentIndex, ListView.Beginning)
-            }
-        }
-        onContentXChanged: page.syncCurrentIndex()
-        onMovementEnded: page.syncCurrentIndex()
-
-        delegate: Item {
-            id: delegateItem
-
-            width: pager.width
-            height: pager.height
-
-            property bool currentItem: ListView.isCurrentItem
-            property alias cardItem: card
-            property alias flickableItem: cardFlickable
-
-            SilicaFlickable {
-                id: cardFlickable
-
-                anchors.fill: parent
-                // Leave room below the card for the back-swipe area.
-                contentHeight: card.height + Theme.paddingLarge
-                               + Theme.itemSizeSmall + Theme.paddingMedium
-                flickableDirection: Flickable.VerticalFlick
-
-                AppCard {
-                    id: card
-
-                    width: parent.width
-                    appData: modelData
-                    showInstallAction: false
-                    active: delegateItem.currentItem && page.status === PageStatus.Active
-
-                    onDeveloperClicked: pageStack.push(Qt.resolvedUrl("DeveloperPage.qml"),
-                                                       { username: username })
-                    onCategoryClicked: Navigation.toCategory(pageStack, slug)
-                    onAppClicked: page.openFromMore(id, card.moreApps)
-                    onScreenshotClicked: pageStack.push(Qt.resolvedUrl("ScreenshotPage.qml"),
-                                                        { screenshots: list, currentIndex: index })
-                    onErrorOccurred: banner.show(message)
-                }
-
-                AppMenu {
-                    showShare: page.shareUrl.length > 0
-                    showInstall: page.currentCard !== null && page.currentCard.canInstall
-
-                    onAboutRequested: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
-                    onExploreRequested: Navigation.toMode(pageStack, "explore")
-                    onSearchRequested: Navigation.toMode(pageStack, "search")
-                    onShareRequested: page.shareApp()
-                    onInstallRequested: {
-                        if (page.currentCard)
-                            page.currentCard.openExternal(page.currentCard.installLink,
-                                                          Labels.installError())
-                    }
-                }
-            }
-        }
-    }
-
-    SwipeBackArea {
-        anchors {
-            left: parent.left
-            bottom: parent.bottom
-            leftMargin: Theme.paddingMedium
-            bottomMargin: Theme.paddingMedium
-        }
-        onTriggered: pageStack.pop()
-    }
-
-    BackSwipeHint {
-        id: backHint
+    CardDeck {
+        id: deck
 
         anchors.fill: parent
-    }
+        apps: page.modelApps
+        initialIndex: page.initialIndex
+        active: page.status === PageStatus.Active
+        showShare: page.shareUrl.length > 0
+        showExplore: true
+        showInstall: true
 
-    // Any touch hides the hint, as soon as it appears.
-    MouseArea {
-        anchors.fill: parent
-        enabled: backHint.running
-        z: 99
-        onPressed: backHint.stop()
+        onDeveloperRequested: pageStack.push(Qt.resolvedUrl("DeveloperPage.qml"),
+                                             { username: username })
+        onCategoryRequested: Navigation.toCategory(pageStack, slug)
+        onAppRequested: page.openFromMore(id)
+        onScreenshotRequested: pageStack.push(Qt.resolvedUrl("ScreenshotPage.qml"),
+                                              { screenshots: list, currentIndex: index })
+        onErrorOccurred: banner.show(message)
+        onAboutRequested: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
+        onExploreRequested: Navigation.toExplore(pageStack,
+                                                 Qt.resolvedUrl("ExplorePage.qml"))
+        onSearchRequested: Navigation.toSearch(pageStack)
+        onShareRequested: page.shareApp()
+        onInstallRequested: {
+            if (page.currentCard)
+                page.currentCard.openExternal(page.currentCard.installLink,
+                                              Labels.installError())
+        }
     }
 
     ErrorBanner {

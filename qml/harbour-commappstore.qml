@@ -10,28 +10,6 @@ ApplicationWindow {
 
     Component.onCompleted: Store.loadCatalog(false)
 
-    function navigateToMode(next) {
-        var main = pageStack.find(function(p) {
-            return typeof p.setMode === "function"
-        })
-        if (!main)
-            return
-        main.setMode(next)
-        if (pageStack.currentPage !== main)
-            pageStack.pop(main)
-    }
-
-    function navigateToCategory(slug) {
-        var main = pageStack.find(function(p) {
-            return typeof p.openCategory === "function"
-        })
-        if (!main)
-            return
-        main.openCategory(slug)
-        if (pageStack.currentPage !== main)
-            pageStack.pop(main)
-    }
-
     cover: Component {
         CoverBackground {
             Column {

@@ -32,16 +32,18 @@ Page {
         delegate: AppRow {
             width: list.width
             appData: modelData
-            onActivated: pageStack.push(Qt.resolvedUrl("AppPage.qml"),
-                                        { apps: page.apps, initialIndex: index })
+            onActivated: Navigation.openApps(pageStack,
+                                            Qt.resolvedUrl("AppPage.qml"),
+                                            page.apps, index)
         }
 
         AppMenu {
             showRefresh: true
 
             onAboutRequested: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
-            onExploreRequested: Navigation.toMode(pageStack, "explore")
-            onSearchRequested: Navigation.toMode(pageStack, "search")
+            onExploreRequested: Navigation.toExplore(pageStack,
+                                                     Qt.resolvedUrl("ExplorePage.qml"))
+            onSearchRequested: Navigation.toSearch(pageStack)
             onRefreshRequested: Store.loadCatalog(true)
         }
     }

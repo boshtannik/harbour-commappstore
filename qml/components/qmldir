@@ -1,14 +1,17 @@
 singleton Labels 1.0 Labels.qml
 singleton Store 1.0 Store.qml
+singleton Hints 1.0 Hints.qml
 AppCard 1.0 AppCard.qml
 AppMenu 1.0 AppMenu.qml
 AppRow 1.0 AppRow.qml
+CardDeck 1.0 CardDeck.qml
+CardHints 1.0 CardHints.qml
 CategoryChips 1.0 CategoryChips.qml
-BackSwipeHint 1.0 BackSwipeHint.qml
+Defer 1.0 Defer.qml
 ErrorBanner 1.0 ErrorBanner.qml
-singleton Hints 1.0 Hints.qml
 PlaceholderIcon 1.0 PlaceholderIcon.qml
 RatingRow 1.0 RatingRow.qml
 SectionHeaderRow 1.0 SectionHeaderRow.qml
-SwipeBackArea 1.0 SwipeBackArea.qml
 StatusView 1.0 StatusView.qml
+SwipeNavigationArea 1.0 SwipeNavigationArea.qml
+SwipeNavigationBar 1.0 SwipeNavigationBar.qml
