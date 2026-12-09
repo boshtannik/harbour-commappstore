@@ -4,3 +4,5 @@
 __pycache__/
 *.pyc
 /icon-drafts/
+# local working notes (device credentials, ad-hoc commands)
+/docs/TODO.md

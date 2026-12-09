@@ -10,7 +10,7 @@ set -e
 PROJ="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HOME/.cache/harbour-commappstore-sailfish/out"
 CACHE="$HOME/.cache/harbour-commappstore-sailfish/cache"
-IMAGE=registry.gitlab.com/whisperfish/sailo-rs/rust-aarch64-5.1.0.11:sfos-5-1
+IMAGE=registry.gitlab.com/whisperfish/sailo-rs/rust-aarch64-5.0.0.43:latest
 
 MODE=debug
 for arg in "$@"; do
@@ -73,7 +73,7 @@ docker run --rm \
     --exclude=./core/target \
     . | tar -xf - -C ~/commappstore-build
   cd ~/commappstore-build
-  mb2 -n -t SailfishOS-5.1.0.11-aarch64 --no-snapshot=force build
+  mb2 -n -t SailfishOS-5.0.0.43-aarch64 --no-snapshot=force build
   echo "=== RPM ($MBUILD_MODE) ==="
   ls -l RPMS/*.rpm
   cp -v RPMS/*.rpm /out/

@@ -6,6 +6,9 @@ Comment=Harpoon Store community catalog
 Comment[ru]=Каталог приложений сообщества Harpoon Store
 Icon=harbour-commappstore
 Exec=harbour-commappstore
+X-Nemo-Application-Type=silica-qt5
 
 [X-Sailjail]
-Sandboxing=Disabled
+OrganizationName=io.github.boshtannik
+ApplicationName=commappstore
+Permissions=Internet
