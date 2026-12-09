@@ -20,7 +20,29 @@ Page {
         Navigation.toExplore(pageStack, Qt.resolvedUrl("ExplorePage.qml"))
     }
 
-    function openApp(apps, index) {
+    // A card opened from a home section must page through the whole category,
+    // not only the six preview apps in that section. Resolve the full sorted
+    // list and select the tapped app by id.
+    function openApp(sortKey, appId) {
+        var apps = Store.list(sortKey)
+        var index = 0
+        var found = false
+        for (var i = 0; i < apps.length; ++i) {
+            if (apps[i].id === appId) {
+                index = i
+                found = true
+                break
+            }
+        }
+
+        if (!found) {
+            var item = Store.summary(appId)
+            if (!item)
+                return
+            apps = [item]
+            index = 0
+        }
+
         Navigation.openApps(pageStack, Qt.resolvedUrl("AppPage.qml"),
                             apps, index)
     }
@@ -55,7 +77,7 @@ Page {
         onExploreRequested: page.openExplore()
         onSearchRequested: page.openSearch("")
         onSortRequested: page.openList(key)
-        onAppActivated: page.openApp(apps, index)
+        onAppActivated: page.openApp(sortKey, appId)
     }
 
     ErrorBanner {

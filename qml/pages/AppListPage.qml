@@ -38,6 +38,7 @@ Page {
         }
 
         AppMenu {
+            showAbout: false
             showRefresh: true
 
             onAboutRequested: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))

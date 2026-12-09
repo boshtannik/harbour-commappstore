@@ -21,6 +21,10 @@ Page {
     // Focus the field automatically only for the first activation of this page.
     // Coming back from an app card must not reopen the keyboard.
     property bool autoFocused: false
+    // Run the first query once, as soon as the page is ready and the catalog is
+    // available. An empty query with no selected categories means "All", so the
+    // page opens with results instead of an empty list.
+    property bool initialSearchDone: false
 
     readonly property bool filtering: query.length > 0 || selected.length > 0
 
@@ -37,6 +41,13 @@ Page {
         results = Store.search(page.query, page.selected, "new")
     }
 
+    function runInitialSearch() {
+        if (initialSearchDone || !Store.loaded)
+            return
+        initialSearchDone = true
+        runSearchNow()
+    }
+
     function reset() {
         query = ""
         selected = []
@@ -45,6 +56,9 @@ Page {
         var input = field()
         if (input)
             input.text = ""
+        // "All" is the default filter, so reset shows the full result list
+        // rather than an empty page.
+        runSearchNow()
     }
 
     function selectCategory(slug) {
@@ -59,17 +73,36 @@ Page {
     }
 
     onStatusChanged: {
-        if (status === PageStatus.Active && !autoFocused) {
+        if (status !== PageStatus.Active)
+            return
+        // Load results for the current filters the first time the page is
+        // shown (or as soon as the catalog arrives).
+        page.runInitialSearch()
+        if (!autoFocused) {
             autoFocused = true
             defer.defer(function() { page.focusField() })
         }
     }
 
     Component.onCompleted: {
+        if (initialCategory.length > 0)
+            selected = [initialCategory]
+        page.runInitialSearch()
+    }
+
+    onInitialCategoryChanged: {
         if (initialCategory.length > 0) {
             selected = [initialCategory]
-            runSearchNow()
+            page.runSearchNow()
         }
+    }
+
+    Connections {
+        target: Store
+
+        // The catalog may still be loading when search is opened. Run the
+        // initial query as soon as it arrives, so "All" is not an empty page.
+        onCatalogUpdated: page.runInitialSearch()
     }
 
     Defer {
@@ -163,6 +196,7 @@ Page {
         }
 
         AppMenu {
+            showAbout: false
             showSearch: false
 
             onAboutRequested: pageStack.push(Qt.resolvedUrl("AboutPage.qml"))

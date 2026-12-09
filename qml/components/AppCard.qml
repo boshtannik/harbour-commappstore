@@ -96,6 +96,16 @@ Column {
             root.errorOccurred(message && message.length > 0 ? message : Labels.linkError())
     }
 
+    // The card body has no Releases/Repository buttons any more: both links are
+    // opened from the bottom pull-up menu (CardLinksMenu).
+    function openReleases() {
+        openExternal(releasesLink, Labels.linkError())
+    }
+
+    function openRepository() {
+        openExternal(repoLink, Labels.linkError())
+    }
+
     function hasText(value) {
         return value !== undefined && value !== null && String(value).length > 0
     }
@@ -526,33 +536,6 @@ Column {
             font.pixelSize: Theme.fontSizeExtraSmall
             color: Theme.secondaryColor
         }
-
-        Row {
-            id: secondaryActions
-            width: parent.width
-            spacing: Theme.paddingMedium
-
-            readonly property int count: (root.releasesLink.length > 0 ? 1 : 0)
-                                         + (root.repoLink.length > 0 ? 1 : 0)
-
-            Button {
-                width: secondaryActions.count > 1
-                       ? (secondaryActions.width - secondaryActions.spacing) / 2
-                       : secondaryActions.width
-                visible: root.releasesLink.length > 0
-                text: Labels.releases()
-                onClicked: root.openExternal(root.releasesLink, Labels.linkError())
-            }
-
-            Button {
-                width: secondaryActions.count > 1
-                       ? (secondaryActions.width - secondaryActions.spacing) / 2
-                       : secondaryActions.width
-                visible: root.repoLink.length > 0
-                text: Labels.repository()
-                onClicked: root.openExternal(root.repoLink, Labels.linkError())
-            }
-        }
     }
 
     // === Version, category, contributors =================================
@@ -735,7 +718,10 @@ Column {
         SectionHeaderRow {
             width: parent.width
             title: Labels.moreFromDeveloper()
-            showAll: false
+            // The whole heading is clickable and opens the same developer page
+            // as the nickname in the card header.
+            showAll: root.hasText(root.info.owner)
+            onAllClicked: root.developerClicked(root.info.owner || "")
         }
 
         Repeater {

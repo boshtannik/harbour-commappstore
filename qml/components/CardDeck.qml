@@ -352,6 +352,7 @@ Item {
                 }
 
                 AppMenu {
+                    showAbout: false
                     showShare: root.showShare
                     showExplore: root.showExplore
                     showInstall: root.showInstall && card.canInstall
@@ -361,6 +362,15 @@ Item {
                     onSearchRequested: root.searchRequested()
                     onShareRequested: root.shareRequested()
                     onInstallRequested: root.installRequested()
+                }
+
+                // Secondary card links live in the bottom pull-up menu instead
+                // of taking two full-width buttons in the card body.
+                CardLinksMenu {
+                    releasesUrl: card.releasesLink
+                    repositoryUrl: card.repoLink
+                    onReleasesRequested: card.openReleases()
+                    onRepositoryRequested: card.openRepository()
                 }
             }
         }

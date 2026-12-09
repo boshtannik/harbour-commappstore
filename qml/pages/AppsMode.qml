@@ -16,7 +16,7 @@ Item {
     signal exploreRequested()
     signal searchRequested()
     signal sortRequested(string key)
-    signal appActivated(var apps, int index)
+    signal appActivated(string sortKey, int appId)
     signal errorOccurred(string message)
 
     SilicaListView {
@@ -65,7 +65,8 @@ Item {
                 AppRow {
                     width: sectionColumn.width
                     appData: modelData
-                    onActivated: root.appActivated(sectionColumn.section.apps, index)
+                    onActivated: root.appActivated(sectionColumn.section.key,
+                                                     modelData.id)
                 }
             }
 

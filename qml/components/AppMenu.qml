@@ -2,11 +2,14 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "."
 
-// Shared pull-down menu. The first three entries are always in the same order:
-// About, Random explore, Search. Page-specific actions follow below.
+// Shared pull-down menu. When enabled, the first three entries keep the same
+// order: About, Random explore, Search. Page-specific actions follow below.
+// About is only shown on the start page now, so app cards and secondary pages
+// pass showAbout: false.
 PullDownMenu {
     id: menu
 
+    property bool showAbout: true
     property bool showRefresh: false
     property bool showShare: false
     property bool showInstall: false
@@ -21,6 +24,7 @@ PullDownMenu {
     signal installRequested()
 
     MenuItem {
+        visible: menu.showAbout
         text: Labels.about()
         onClicked: menu.aboutRequested()
     }
