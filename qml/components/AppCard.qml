@@ -120,6 +120,22 @@ Column {
         failedShots = next
     }
 
+    // The gallery only lists screenshots that are known to load. The card
+    // keeps a failed URL in place as a placeholder, but the full-screen viewer
+    // skips it instead of rendering another placeholder.
+    function openScreenshot(url) {
+        var list = []
+        for (var i = 0; i < screenshots.length; ++i) {
+            var shot = screenshots[i]
+            if (!failedShots[shot])
+                list.push(shot)
+        }
+        var index = list.indexOf(url)
+        if (index < 0)
+            return
+        screenshotClicked(list, index)
+    }
+
     onAppDataChanged: {
         detail = null
         detailLoaded = false
@@ -371,6 +387,7 @@ Column {
             }
 
             onContentXChanged: updateIndex()
+            onContentWidthChanged: updateIndex()
             onWidthChanged: updateIndex()
             onMovementEnded: snapToNearest()
 
@@ -385,6 +402,10 @@ Column {
             Row {
                 id: strip
 
+                // Centre the filmstrip when it is narrower than the carousel
+                // (for example a single screenshot); keep it scrollable
+                // otherwise.
+                x: Math.max(0, (carousel.width - strip.width) / 2)
                 height: carousel.height
                 spacing: 0
 
@@ -398,29 +419,34 @@ Column {
                         readonly property bool failed: root.failedShots[modelData] === true
                                                         || shotImage.status === Image.Error
 
-                        // A single image keeps the full carousel width and is
-                        // centered by PreserveAspectFit. Several images form a
-                        // filmstrip: each one is as wide as its aspect ratio at
-                        // the carousel height, with a 5 px gap between them.
-                        // A failed URL gets a wider placeholder so its message
-                        // is readable.
-                        width: {
-                            if (root.screenshots.length === 1)
-                                return carousel.width
-                            if (failed)
-                                return Math.min(carousel.width,
-                                                Math.round(carousel.height * 0.65))
-                            if (shotImage.status !== Image.Ready
+                        // Every screenshot starts with the same 9:16 slot, so
+                        // the strip is fully laid out before any image loads.
+                        // Once the real size is known the slot animates to
+                        // the image's aspect ratio, which avoids both empty
+                        // bands around 21:9 shots and hard layout jumps.
+                        readonly property int estimatedWidth:
+                            Math.min(carousel.width,
+                                     Math.round(carousel.height * 9 / 16))
+                        readonly property int slotWidth: {
+                            if (failed || shotImage.status !== Image.Ready
                                     || shotImage.sourceSize.height <= 0)
-                                return Theme.itemSizeMedium
+                                return estimatedWidth
                             var ratio = shotImage.sourceSize.width
                                         / shotImage.sourceSize.height
-                            return Math.min(carousel.width,
-                                            Math.max(Theme.itemSizeMedium,
+                            return Math.max(Theme.itemSizeMedium,
+                                            Math.min(Math.round(carousel.width * 3),
                                                      Math.round(carousel.height * ratio)))
                         }
+
+                        width: slotWidth
                         height: strip.height
-                        visible: width > 0
+
+                        Behavior on width {
+                            NumberAnimation {
+                                duration: 360
+                                easing.type: Easing.OutCubic
+                            }
+                        }
 
                         Image {
                             id: shotImage
@@ -434,9 +460,32 @@ Column {
                             asynchronous: true
                             cache: true
 
+                            // The slot is reserved from the start; the image
+                            // fades in on its place once it is ready.
+                            opacity: 0
+
+                            onSourceChanged: {
+                                fadeIn.stop()
+                                opacity = 0
+                            }
                             onStatusChanged: {
-                                if (status === Image.Error)
+                                if (status === Image.Error) {
+                                    fadeIn.stop()
+                                    opacity = 0
                                     root.markScreenshotFailed(modelData)
+                                } else if (status === Image.Ready) {
+                                    fadeIn.restart()
+                                }
+                            }
+
+                            NumberAnimation {
+                                id: fadeIn
+                                target: shotImage
+                                property: "opacity"
+                                from: 0
+                                to: 1
+                                duration: 360
+                                easing.type: Easing.OutCubic
                             }
                         }
 
@@ -469,7 +518,8 @@ Column {
 
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: root.screenshotClicked(root.screenshots, index)
+                            enabled: !shot.failed
+                            onClicked: root.openScreenshot(modelData)
                         }
                     }
                 }
