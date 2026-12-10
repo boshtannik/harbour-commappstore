@@ -2,8 +2,9 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "."
 
-// One app in a vertical list: icon, name, one-line summary, developer,
-// category and rating.
+// Experimental list item: a rounded card with a larger icon, a short summary
+// and the same rating/metadata as before. One component keeps Home, All,
+// search and developer lists identical.
 BackgroundItem {
     id: root
 
@@ -12,8 +13,8 @@ BackgroundItem {
     signal activated()
 
     // The catalog already provides `summary` (the first non-empty description
-    // line). Fall back to the description when it is missing and keep the row
-    // to a single readable sentence.
+    // line). Fall back to the description when it is missing and keep the card
+    // to a short readable excerpt.
     function descriptionText(data) {
         if (!data)
             return ""
@@ -32,71 +33,98 @@ BackgroundItem {
     }
 
     width: parent ? parent.width : 0
-    height: Math.max(Theme.itemSizeLarge,
-                     content.height + 2 * Theme.paddingSmall)
+    height: card.height + 2 * Theme.paddingSmall
 
-    Row {
-        id: content
-        anchors {
-            left: parent.left
-            right: parent.right
-            leftMargin: Theme.horizontalPageMargin
-            rightMargin: Theme.horizontalPageMargin
-            verticalCenter: parent.verticalCenter
-        }
-        spacing: Theme.paddingMedium
+    Rectangle {
+        id: card
 
-        PlaceholderIcon {
-            name: root.appData.name || ""
-            iconUrl: root.appData.icon_url || ""
-            size: Theme.iconSizeMedium
-        }
+        x: Theme.horizontalPageMargin
+        y: Theme.paddingSmall
+        width: Math.max(0, root.width - 2 * Theme.horizontalPageMargin)
+        height: content.height + 2 * Theme.paddingMedium
+        radius: Theme.paddingMedium
+        color: Theme.rgba(Theme.primaryColor, 0.055)
+        border.width: 1
+        border.color: Theme.rgba(Theme.primaryColor, 0.10)
 
-        Column {
-            width: content.width - Theme.iconSizeMedium - content.spacing
-            spacing: Theme.paddingSmall
+        Row {
+            id: content
 
-            Label {
-                width: parent.width
-                text: root.appData.name || ""
-                font.pixelSize: Theme.fontSizeMedium
-                truncationMode: TruncationMode.Fade
+            anchors {
+                left: parent.left
+                right: parent.right
+                top: parent.top
+                leftMargin: Theme.paddingMedium
+                rightMargin: Theme.paddingMedium
+                topMargin: Theme.paddingMedium
+            }
+            spacing: Theme.paddingMedium
+
+            PlaceholderIcon {
+                id: icon
+
+                name: root.appData.name || ""
+                iconUrl: root.appData.icon_url || ""
+                size: Theme.iconSizeLarge
             }
 
-            Label {
-                width: parent.width
-                text: root.descriptionText(root.appData)
-                visible: text.length > 0
-                color: Theme.secondaryColor
-                font.pixelSize: Theme.fontSizeExtraSmall
-                maximumLineCount: 1
-                wrapMode: Text.NoWrap
-                truncationMode: TruncationMode.Fade
-            }
+            Column {
+                width: Math.max(0, content.width - icon.width - content.spacing)
+                spacing: Theme.paddingSmall
 
-            Label {
-                width: parent.width
-                text: {
-                    var parts = []
-                    if (root.appData.owner)
-                        parts.push(Labels.by(root.appData.owner))
-                    var category = Labels.categoryName(root.appData.cat_slug,
-                                                       root.appData.category)
-                    if (category)
-                        parts.push(category)
-                    return parts.join(" · ")
+                Label {
+                    width: parent.width
+                    text: root.appData.name || ""
+                    font.pixelSize: Theme.fontSizeMedium
+                    maximumLineCount: 1
+                    wrapMode: Text.NoWrap
+                    truncationMode: TruncationMode.Fade
                 }
-                color: Theme.secondaryColor
-                font.pixelSize: Theme.fontSizeExtraSmall
-                truncationMode: TruncationMode.Fade
-            }
 
-            RatingRow {
-                compact: true
-                rating: (root.appData.rating === null
-                         || root.appData.rating === undefined)
-                        ? -1 : root.appData.rating
-                count: root.appData.ratings || 0
+                Label {
+                    width: parent.width
+                    text: root.descriptionText(root.appData)
+                    visible: text.length > 0
+                    color: Theme.secondaryColor
+                    font.pixelSize: Theme.fontSizeSmall
+                    maximumLineCount: 2
+                    wrapMode: Text.WordWrap
+                    truncationMode: TruncationMode.Fade
+                }
+
+                Row {
+                    width: parent.width
+                    spacing: Theme.paddingSmall
+
+                    RatingRow {
+                        id: ratingRow
+
+                        compact: true
+                        rating: (root.appData.rating === null
+                                 || root.appData.rating === undefined)
+                                ? -1 : root.appData.rating
+                        count: root.appData.ratings || 0
+                    }
+
+                    Label {
+                        width: Math.max(0, parent.width - ratingRow.width
+                                           - parent.spacing)
+                        text: {
+                            var parts = []
+                            if (root.appData.owner)
+                                parts.push(Labels.by(root.appData.owner))
+                            var category = Labels.categoryName(root.appData.cat_slug,
+                                                               root.appData.category)
+                            if (category)
+                                parts.push(category)
+                            return parts.join(" · ")
+                        }
+                        color: Theme.secondaryColor
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        horizontalAlignment: Text.AlignRight
+                        truncationMode: TruncationMode.Fade
+                    }
+                }
             }
         }
     }
