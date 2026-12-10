@@ -30,9 +30,10 @@ QtObject {
 
     function sectionTitle(key) {
         switch (key) {
-        case "new":       return qsTr("New")
-        case "popular":   return qsTr("Popular")
-        case "top_rated": return qsTr("Featured")
+        case "new":        return qsTr("New")
+        case "popular":    return qsTr("Popular")
+        case "top_rated":  return qsTr("Featured")
+        case "categories": return qsTr("Categories")
         }
         return key
     }

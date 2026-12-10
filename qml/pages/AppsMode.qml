@@ -4,9 +4,11 @@ import "../components"
 
 // Home section: the header greets the user and shows a snap-paging carousel of
 // four random apps. Below it, Featured is a horizontal row of compact square
-// cards, while New and Popular are vertical rows of full-width cards. The whole
-// section header is one click target, so the title, the "All ›" label and the
-// gap between them all open the full list for that section.
+// cards, Categories is a horizontal row of columns with up to three rounded
+// cards each, and Popular/New are vertical rows of full-width cards in that
+// order. The whole section header is one click target, so the title, the
+// "All ›" label and the gap between them all open the full list for that
+// section.
 //
 // The list fills the whole page and owns the header, so the pull-down menu is
 // attached to a full-screen flickable and drops from the very top of the
@@ -19,13 +21,28 @@ Item {
     signal searchRequested()
     signal sortRequested(string key)
     signal appActivated(string sortKey, int appId)
+    signal categoryRequested(string slug)
     signal errorOccurred(string message)
 
     // Home display order: the random highlights carousel comes first in the
-    // header, then the Featured section, then the remaining New/Popular rows.
+    // header, then Featured, Categories, Popular and finally New.
     property var sections: []
     property var highlights: []
+    property var categoryColumns: []
+    readonly property int categoriesPerColumn: 3
+    readonly property int categoryCardWidth: Math.round(width * 0.52)
+    readonly property int categoryCardHeight: Theme.itemSizeSmall
     readonly property int dotSize: 4 * Math.max(6, Math.round(Theme.paddingSmall * 0.6))
+
+    // Split all categories into columns of at most three cards each. The
+    // Categories row scrolls horizontally column by column.
+    function buildCategoryColumns() {
+        var columns = []
+        var items = Store.categories || []
+        for (var i = 0; i < items.length; i += categoriesPerColumn)
+            columns.push(items.slice(i, i + categoriesPerColumn))
+        return columns
+    }
 
     function refreshHome() {
         var featured = []
@@ -61,7 +78,26 @@ Item {
         }
 
         highlights = pool.slice(0, Math.min(4, pool.length))
-        sections = featured.concat(rest)
+        categoryColumns = buildCategoryColumns()
+
+        // Below Categories, Popular comes before New. Keep any other catalog
+        // sections after those two.
+        var orderedRest = []
+        for (var p = 0; p < rest.length; ++p) {
+            if (rest[p].key === "popular")
+                orderedRest.push(rest[p])
+        }
+        for (var n = 0; n < rest.length; ++n) {
+            if (rest[n].key !== "popular")
+                orderedRest.push(rest[n])
+        }
+
+        // Categories is a pseudo-section between Featured and the rest. It has
+        // no apps of its own, so its delegate renders category cards instead.
+        if (categoryColumns.length > 0)
+            sections = featured.concat([{ "key": "categories", "apps": [] }], orderedRest)
+        else
+            sections = featured.concat(orderedRest)
     }
 
     Component.onCompleted: refreshHome()
@@ -196,13 +232,20 @@ Item {
 
             property var section: modelData
             property bool featured: section.key === "top_rated"
-            property int tileSize: Math.round(width * 0.36)
+            property bool isCategories: section.key === "categories"
+            property int tileSize: Math.round(width * 0.30)
+
+            readonly property int categoriesHeight:
+                root.categoriesPerColumn * root.categoryCardHeight
+                + (root.categoriesPerColumn - 1) * Theme.paddingSmall
+                + 2 * Theme.paddingSmall
 
             width: list.width
 
             SectionHeaderRow {
                 width: parent.width
                 title: Labels.sectionTitle(sectionColumn.section.key)
+                showAll: !sectionColumn.isCategories
                 onAllClicked: root.sortRequested(sectionColumn.section.key)
             }
 
@@ -238,9 +281,51 @@ Item {
                 }
             }
 
-            // New and Popular stay as vertical lists of full-width cards.
+            // Categories are horizontal columns of up to three rounded cards.
+            ListView {
+                id: categoriesRow
+
+                visible: sectionColumn.isCategories
+                width: parent.width
+                height: visible ? sectionColumn.categoriesHeight : 0
+                orientation: ListView.Horizontal
+                flickableDirection: Flickable.HorizontalFlick
+                clip: true
+                spacing: Theme.paddingMedium
+                model: sectionColumn.isCategories ? root.categoryColumns : []
+
+                header: Item {
+                    width: Theme.horizontalPageMargin
+                    height: categoriesRow.height
+                }
+
+                footer: Item {
+                    width: Theme.horizontalPageMargin
+                    height: categoriesRow.height
+                }
+
+                delegate: Column {
+                    id: categoryColumn
+
+                    y: Theme.paddingSmall
+                    width: root.categoryCardWidth
+                    spacing: Theme.paddingSmall
+
+                    Repeater {
+                        model: modelData
+
+                        CategoryCard {
+                            categoryData: modelData
+                            onActivated: root.categoryRequested(modelData.slug)
+                        }
+                    }
+                }
+            }
+
+            // Popular and New stay as vertical lists of full-width cards.
             Repeater {
-                model: sectionColumn.featured ? [] : sectionColumn.section.apps
+                model: (sectionColumn.featured || sectionColumn.isCategories)
+                       ? [] : sectionColumn.section.apps
 
                 AppRow {
                     width: sectionColumn.width

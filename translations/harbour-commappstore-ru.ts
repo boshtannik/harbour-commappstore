@@ -79,6 +79,11 @@
         <translation>Рекомендуемые</translation>
     </message>
     <message>
+        <location filename="../qml/components/Labels.qml" line="36" />
+        <source>Categories</source>
+        <translation>Категории</translation>
+    </message>
+    <message>
         <location filename="../qml/components/Labels.qml" line="40" />
         <source>By name</source>
         <translation>По алфавиту</translation>

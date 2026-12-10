@@ -79,6 +79,11 @@
         <translation>Featured</translation>
     </message>
     <message>
+        <location filename="../qml/components/Labels.qml" line="36" />
+        <source>Categories</source>
+        <translation>Categories</translation>
+    </message>
+    <message>
         <location filename="../qml/components/Labels.qml" line="40" />
         <source>By name</source>
         <translation>By name</translation>
