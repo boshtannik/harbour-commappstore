@@ -28,7 +28,7 @@ QtObject {
         switch (key) {
         case "new":       return qsTr("New")
         case "popular":   return qsTr("Popular")
-        case "top_rated": return qsTr("Top rated")
+        case "top_rated": return qsTr("Featured")
         }
         return key
     }
@@ -37,7 +37,7 @@ QtObject {
         switch (key) {
         case "new":       return qsTr("New")
         case "popular":   return qsTr("Popular")
-        case "top_rated": return qsTr("Top rated")
+        case "top_rated": return qsTr("Featured")
         case "name":      return qsTr("By name")
         }
         return qsTr("New")

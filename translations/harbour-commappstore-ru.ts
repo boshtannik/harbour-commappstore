@@ -65,8 +65,8 @@
     <message>
         <location filename="../qml/components/Labels.qml" line="30" />
         <location filename="../qml/components/Labels.qml" line="39" />
-        <source>Top rated</source>
-        <translation>Лучшие</translation>
+        <source>Featured</source>
+        <translation>Рекомендуемые</translation>
     </message>
     <message>
         <location filename="../qml/components/Labels.qml" line="40" />

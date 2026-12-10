@@ -3,7 +3,7 @@ import Sailfish.Silica 1.0
 import "../components"
 import "../components/Navigation.js" as Navigation
 
-// Full list for one home section ("All" from New, Popular or Top rated).
+// Full list for one home section ("All" from New, Popular or Featured).
 Page {
     id: page
 

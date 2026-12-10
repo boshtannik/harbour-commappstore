@@ -2,9 +2,10 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
 
-// Home section: three sorted rows of apps. The whole section header is one
-// click target, so the title, the "All ›" label and the gap between them all
-// open the full list for that section.
+// Home section: New and Popular are vertical rows of full-width cards, while
+// Featured is a horizontal row of compact square cards. The whole section
+// header is one click target, so the title, the "All ›" label and the gap
+// between them all open the full list for that section.
 //
 // The list fills the whole page and owns the header, so the pull-down menu is
 // attached to a full-screen flickable and drops from the very top of the
@@ -32,17 +33,35 @@ Item {
             PageHeader {
                 id: pageHeader
                 width: parent.width
-                title: Labels.appTitle()
-            }
+                // Keep the title empty and place controls manually so the app name
+                // sits on the left and the search action is on the right.
+                title: ""
 
-            IconButton {
-                parent: pageHeader.extraContent
-                anchors {
-                    left: parent.left
-                    verticalCenter: parent.verticalCenter
+                Label {
+                    anchors {
+                        left: parent.left
+                        leftMargin: Theme.horizontalPageMargin
+                        right: searchButton.left
+                        rightMargin: Theme.paddingMedium
+                        verticalCenter: parent.verticalCenter
+                    }
+                    text: Labels.appTitle()
+                    color: Theme.highlightColor
+                    font.pixelSize: Theme.fontSizeLarge
+                    font.family: Theme.fontFamilyHeading
+                    truncationMode: TruncationMode.Fade
                 }
-                icon.source: "image://theme/icon-m-search"
-                onClicked: root.searchRequested()
+
+                IconButton {
+                    id: searchButton
+                    anchors {
+                        right: parent.right
+                        rightMargin: Theme.horizontalPageMargin
+                        verticalCenter: parent.verticalCenter
+                    }
+                    icon.source: "image://theme/icon-m-search"
+                    onClicked: root.searchRequested()
+                }
             }
         }
 
@@ -50,6 +69,8 @@ Item {
             id: sectionColumn
 
             property var section: modelData
+            property bool featured: section.key === "top_rated"
+            property int tileSize: Math.round(width * 0.36)
 
             width: list.width
 
@@ -59,8 +80,41 @@ Item {
                 onAllClicked: root.sortRequested(sectionColumn.section.key)
             }
 
-            Repeater {
+            // Featured is a horizontally scrolling row of compact square cards.
+            ListView {
+                id: featuredRow
+
+                visible: sectionColumn.featured
+                width: parent.width
+                height: visible ? sectionColumn.tileSize + 2 * Theme.paddingSmall : 0
+                orientation: ListView.Horizontal
+                flickableDirection: Flickable.HorizontalFlick
+                clip: true
+                spacing: Theme.paddingMedium
                 model: sectionColumn.section.apps
+
+                header: Item {
+                    width: Theme.horizontalPageMargin
+                    height: featuredRow.height
+                }
+
+                footer: Item {
+                    width: Theme.horizontalPageMargin
+                    height: featuredRow.height
+                }
+
+                delegate: AppTile {
+                    y: Theme.paddingSmall
+                    cardSize: sectionColumn.tileSize
+                    appData: modelData
+                    onActivated: root.appActivated(sectionColumn.section.key,
+                                                    modelData.id)
+                }
+            }
+
+            // New and Popular stay as vertical lists of full-width cards.
+            Repeater {
+                model: sectionColumn.featured ? [] : sectionColumn.section.apps
 
                 AppRow {
                     width: sectionColumn.width
