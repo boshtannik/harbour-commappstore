@@ -8,6 +8,16 @@
         <translation>Community Apps</translation>
     </message>
     <message>
+        <location filename="../qml/components/Labels.qml" line="17" />
+        <source>Discover community apps</source>
+        <translation>Discover community apps</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/Labels.qml" line="18" />
+        <source>for your Sailfish OS</source>
+        <translation>for your Sailfish OS</translation>
+    </message>
+    <message>
         <location filename="../qml/components/Labels.qml" line="16" />
         <location filename="../qml/components/Labels.qml" line="162" />
         <source>About</source>
@@ -65,8 +75,13 @@
     <message>
         <location filename="../qml/components/Labels.qml" line="30" />
         <location filename="../qml/components/Labels.qml" line="39" />
-        <source>Top rated</source>
-        <translation>Top rated</translation>
+        <source>Featured</source>
+        <translation>Featured</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/Labels.qml" line="36" />
+        <source>Categories</source>
+        <translation>Categories</translation>
     </message>
     <message>
         <location filename="../qml/components/Labels.qml" line="40" />

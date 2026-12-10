@@ -16,6 +16,12 @@ Page {
                        { initialCategory: category || "" })
     }
 
+    // Category presses use the same navigation path as the category row on an
+    // app page, so an already-open search page is reused when present.
+    function openCategory(slug) {
+        Navigation.toCategory(pageStack, slug)
+    }
+
     function openExplore() {
         Navigation.toExplore(pageStack, Qt.resolvedUrl("ExplorePage.qml"))
     }
@@ -78,6 +84,7 @@ Page {
         onSearchRequested: page.openSearch("")
         onSortRequested: page.openList(key)
         onAppActivated: page.openApp(sortKey, appId)
+        onCategoryRequested: page.openCategory(slug)
     }
 
     ErrorBanner {
