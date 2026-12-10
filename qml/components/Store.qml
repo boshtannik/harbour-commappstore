@@ -21,6 +21,7 @@ QtObject {
     property var _detailPending: ({})
     property var _developers: ({})
     property var _developerPending: ({})
+    property var _lists: ({})
 
     signal catalogUpdated()
     signal detailReady(int appId, var payload)
@@ -48,6 +49,7 @@ QtObject {
             categories = JSON.parse(bridge.categories)
             appCount = bridge.app_count
             updatedAt = bridge.updated_at
+            _lists = ({})
             loaded = true
             loading = false
             catalogUpdated()
@@ -64,10 +66,18 @@ QtObject {
         return JSON.parse(bridge.search(query || "", categories.join(","), sort || "new"))
     }
 
+    // Sorted catalog queries are cached until the catalog is refreshed. Home,
+    // the "All" pages and the card pager all ask for the same lists, so this
+    // avoids sorting and serializing the whole catalog again for each use.
     function list(sort) {
         if (!loaded)
             return []
-        return JSON.parse(bridge.app_list(sort || "new"))
+        var key = sort || "new"
+        if (_lists[key] !== undefined)
+            return _lists[key]
+        var apps = JSON.parse(bridge.app_list(key))
+        _lists[key] = apps
+        return apps
     }
 
     function explore(seed) {
