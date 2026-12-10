@@ -3,12 +3,12 @@ import Sailfish.Silica 1.0
 import "../components"
 
 // Home section: the header greets the user and shows a snap-paging carousel of
-// four random apps. Below it, Featured is a horizontal row of compact square
-// cards, Categories is a horizontal row of columns with up to three rounded
-// cards each, and Popular/New are vertical rows of full-width cards in that
-// order. The whole section header is one click target, so the title, the
-// "All ›" label and the gap between them all open the full list for that
-// section.
+// twelve random apps drawn from the whole catalog. Below it, Featured is a
+// horizontal row of compact square cards, Categories is a horizontal row of
+// columns with up to three rounded cards each, and Popular/New are vertical
+// rows of full-width cards in that order. The whole section header is one click
+// target, so the title, the "All ›" label and the gap between them all open the
+// full list for that section.
 //
 // The list fills the whole page and owns the header, so the pull-down menu is
 // attached to a full-screen flickable and drops from the very top of the
@@ -29,10 +29,22 @@ Item {
     property var sections: []
     property var highlights: []
     property var categoryColumns: []
+    readonly property int highlightCount: 12
+    readonly property int featuredCount: 24
+    // Popular/New are vertical rows: these set how long Home is. Silica only
+    // mounts its standard quick scroll for lists taller than 3.5 screens, so
+    // Home has to be a genuinely long page rather than a short preview.
+    readonly property int homeSectionCount: 12
     readonly property int categoriesPerColumn: 3
     readonly property int categoryCardWidth: Math.round(width * 0.52)
     readonly property int categoryCardHeight: Theme.itemSizeSmall
     readonly property int dotSize: 4 * Math.max(6, Math.round(Theme.paddingSmall * 0.6))
+
+    // The carousel height is measured after the catalog arrives, so the list
+    // header grows after the first layout. Qt keeps the old contentY at that
+    // point, which leaves the page scrolled down by the growth. Re-anchor to
+    // the top on every content-height change until the user starts scrolling.
+    property bool _stickToTop: true
 
     // Split all categories into columns of at most three cards each. The
     // Categories row scrolls horizontally column by column.
@@ -47,57 +59,53 @@ Item {
     function refreshHome() {
         var featured = []
         var rest = []
+
+        // Featured is the full top-rated query, so the row can show many more
+        // cards than the small preview built by the bridge.
+        var topRated = Store.list("top_rated")
+        if (topRated.length > 0) {
+            featured.push({
+                "key": "top_rated",
+                "apps": topRated.slice(0, featuredCount)
+            })
+        }
+
+        // Popular/New are the vertical rows that give Home its length. Use the
+        // cached catalog queries instead of the bridge's short previews.
+        var popular = Store.list("popular")
+        if (popular.length > 0) {
+            rest.push({
+                "key": "popular",
+                "apps": popular.slice(0, homeSectionCount)
+            })
+        }
+
+        var newest = Store.list("new")
+        if (newest.length > 0) {
+            rest.push({
+                "key": "new",
+                "apps": newest.slice(0, homeSectionCount)
+            })
+        }
+
+        // The random carousel walks the whole catalog in a shuffled order. It
+        // is not tied to any home section, so it shows apps from every
+        // category. Store.explore() shuffles the full catalog for this purpose.
+        var shuffled = Store.explore(Date.now())
         var pool = []
-        var seen = ({})
+        for (var j = 0; j < shuffled.length; ++j)
+            pool.push({ "app": shuffled[j], "sectionKey": "new" })
 
-        for (var i = 0; i < Store.home.length; ++i) {
-            var section = Store.home[i]
-            if (!section || !section.apps)
-                continue
-
-            if (section.key === "top_rated")
-                featured.push(section)
-            else
-                rest.push(section)
-
-            for (var j = 0; j < section.apps.length; ++j) {
-                var app = section.apps[j]
-                if (!app || seen[app.id])
-                    continue
-                seen[app.id] = true
-                pool.push({ "app": app, "sectionKey": section.key })
-            }
-        }
-
-        // Fisher-Yates shuffle: every load or refresh shows four different apps.
-        for (var k = pool.length - 1; k > 0; --k) {
-            var r = Math.floor(Math.random() * (k + 1))
-            var tmp = pool[k]
-            pool[k] = pool[r]
-            pool[r] = tmp
-        }
-
-        highlights = pool.slice(0, Math.min(4, pool.length))
+        highlights = pool.slice(0, Math.min(highlightCount, pool.length))
         categoryColumns = buildCategoryColumns()
 
-        // Below Categories, Popular comes before New. Keep any other catalog
-        // sections after those two.
-        var orderedRest = []
-        for (var p = 0; p < rest.length; ++p) {
-            if (rest[p].key === "popular")
-                orderedRest.push(rest[p])
-        }
-        for (var n = 0; n < rest.length; ++n) {
-            if (rest[n].key !== "popular")
-                orderedRest.push(rest[n])
-        }
-
+        // Popular comes before New; both are already in `rest` in that order.
         // Categories is a pseudo-section between Featured and the rest. It has
         // no apps of its own, so its delegate renders category cards instead.
         if (categoryColumns.length > 0)
-            sections = featured.concat([{ "key": "categories", "apps": [] }], orderedRest)
+            sections = featured.concat([{ "key": "categories", "apps": [] }], rest)
         else
-            sections = featured.concat(orderedRest)
+            sections = featured.concat(rest)
     }
 
     Component.onCompleted: refreshHome()
@@ -112,7 +120,28 @@ Item {
 
         anchors.fill: parent
         model: root.sections
-        cacheBuffer: height
+        // Keep every Home section alive. With a one-screen cache Qt forgets
+        // the heights of off-screen sections, so contentHeight keeps changing
+        // while scrolling; Silica's quick scroll then hides as soon as the
+        // estimated height drops below its threshold. Home is now several
+        // screens long, so buffer generously.
+        cacheBuffer: height * 6
+        // Keep no current item so changing the model does not force the first
+        // delegate into view and push the header off screen on load.
+        currentIndex: -1
+
+        // See _stickToTop above. This only reacts to real layout changes and
+        // stops as soon as the user takes over; there is no timer involved.
+        onContentHeightChanged: {
+            if (root._stickToTop)
+                contentY = originY
+        }
+
+        onMovementStarted: root._stickToTop = false
+        onDraggingChanged: {
+            if (dragging)
+                root._stickToTop = false
+        }
 
         header: Column {
             width: list.width
@@ -165,8 +194,8 @@ Item {
                 height: Theme.paddingMedium
             }
 
-            // Unnamed highlights carousel: four random apps drawn from all
-            // home sections. SnapOneItem settles at most one card per swipe,
+            // Unnamed highlights carousel: twelve random apps drawn from the
+            // whole catalog. SnapOneItem settles at most one card per swipe,
             // so every gesture advances exactly one page.
             ListView {
                 id: highlightsPager
@@ -182,6 +211,12 @@ Item {
                 model: root.highlights
 
                 property int currentPage: 0
+
+                // A refresh builds a new random set, so start from page one.
+                onModelChanged: {
+                    contentX = 0
+                    currentPage = 0
+                }
 
                 onContentXChanged: {
                     if (root.highlights.length === 0)

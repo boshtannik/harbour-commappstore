@@ -27,8 +27,8 @@ Page {
     }
 
     // A card opened from a home section must page through the whole category,
-    // not only the six preview apps in that section. Resolve the full sorted
-    // list and select the tapped app by id.
+    // not only the preview apps in that section. Resolve the full sorted list
+    // and select the tapped app by id.
     function openApp(sortKey, appId) {
         var apps = Store.list(sortKey)
         var index = 0
