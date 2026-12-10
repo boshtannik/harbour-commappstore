@@ -3,14 +3,18 @@ import Sailfish.Silica 1.0
 import "."
 
 // Experimental list item: a rounded card with a larger icon, a short summary
-// and the same rating/metadata as before. One component keeps Home, All,
-// search and developer lists identical.
-BackgroundItem {
+// and install action. One component keeps Home, All, search and developer
+// lists identical.
+Item {
     id: root
 
     property var appData: ({})
 
     signal activated()
+
+    readonly property string installLink: (appData && appData.harpoon_link)
+                                         ? String(appData.harpoon_link)
+                                         : ""
 
     // The catalog already provides `summary` (the first non-empty description
     // line). Fall back to the description when it is missing and keep the card
@@ -32,6 +36,12 @@ BackgroundItem {
         return text
     }
 
+    function openInstall() {
+        if (root.installLink.length === 0)
+            return
+        Qt.openUrlExternally(root.installLink)
+    }
+
     width: parent ? parent.width : 0
     height: card.height + 2 * Theme.paddingSmall
 
@@ -42,10 +52,20 @@ BackgroundItem {
         y: Theme.paddingSmall
         width: Math.max(0, root.width - 2 * Theme.horizontalPageMargin)
         height: content.height + 2 * Theme.paddingMedium
-        radius: Theme.paddingMedium
-        color: Theme.rgba(Theme.primaryColor, 0.055)
+        radius: Theme.paddingLarge
+        color: cardMouse.pressed
+               ? Theme.rgba(Theme.highlightBackgroundColor,
+                            Theme.highlightBackgroundOpacity)
+               : Theme.rgba(Theme.primaryColor, 0.055)
         border.width: 1
-        border.color: Theme.rgba(Theme.primaryColor, 0.10)
+        border.color: Theme.rgba(Theme.primaryColor, cardMouse.pressed ? 0.0 : 0.10)
+
+        MouseArea {
+            id: cardMouse
+
+            anchors.fill: parent
+            onClicked: root.activated()
+        }
 
         Row {
             id: content
@@ -69,16 +89,41 @@ BackgroundItem {
             }
 
             Column {
+                id: body
+
                 width: Math.max(0, content.width - icon.width - content.spacing)
                 spacing: Theme.paddingSmall
 
-                Label {
+                Row {
                     width: parent.width
-                    text: root.appData.name || ""
-                    font.pixelSize: Theme.fontSizeMedium
-                    maximumLineCount: 1
-                    wrapMode: Text.NoWrap
-                    truncationMode: TruncationMode.Fade
+                    spacing: Theme.paddingSmall
+
+                    Label {
+                        id: nameLabel
+
+                        width: Math.max(0, parent.width
+                                        - (authorLabel.visible ? authorLabel.width + parent.spacing : 0))
+                        text: root.appData.name || ""
+                        font.pixelSize: Theme.fontSizeMedium
+                        maximumLineCount: 1
+                        wrapMode: Text.NoWrap
+                        truncationMode: TruncationMode.Fade
+                    }
+
+                    Label {
+                        id: authorLabel
+
+                        visible: root.appData.owner && root.appData.owner.length > 0
+                        text: root.appData.owner ? Labels.by(root.appData.owner) : ""
+                        width: Math.min(implicitWidth, Math.round(parent.width * 0.45))
+                        color: Theme.secondaryColor
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        anchors.verticalCenter: nameLabel.verticalCenter
+                        horizontalAlignment: Text.AlignRight
+                        maximumLineCount: 1
+                        wrapMode: Text.NoWrap
+                        truncationMode: TruncationMode.Fade
+                    }
                 }
 
                 Label {
@@ -93,41 +138,69 @@ BackgroundItem {
                 }
 
                 Row {
+                    id: metaRow
+
                     width: parent.width
-                    spacing: Theme.paddingSmall
+                    spacing: Theme.paddingMedium
 
-                    RatingRow {
-                        id: ratingRow
+                    Column {
+                        id: metaColumn
 
-                        compact: true
-                        rating: (root.appData.rating === null
-                                 || root.appData.rating === undefined)
-                                ? -1 : root.appData.rating
-                        count: root.appData.ratings || 0
+                        width: Math.max(0, parent.width
+                                        - (installButton.visible ? installButton.width + parent.spacing : 0))
+                        spacing: Theme.paddingSmall / 2
+
+                        Label {
+                            width: parent.width
+                            text: Labels.categoryName(root.appData.cat_slug,
+                                                      root.appData.category)
+                            visible: text.length > 0
+                            color: Theme.secondaryColor
+                            font.pixelSize: Theme.fontSizeExtraSmall
+                            truncationMode: TruncationMode.Fade
+                        }
+
+                        RatingRow {
+                            compact: true
+                            rating: (root.appData.rating === null
+                                     || root.appData.rating === undefined)
+                                    ? -1 : root.appData.rating
+                            count: root.appData.ratings || 0
+                        }
                     }
 
-                    Label {
-                        width: Math.max(0, parent.width - ratingRow.width
-                                           - parent.spacing)
-                        text: {
-                            var parts = []
-                            if (root.appData.owner)
-                                parts.push(Labels.by(root.appData.owner))
-                            var category = Labels.categoryName(root.appData.cat_slug,
-                                                               root.appData.category)
-                            if (category)
-                                parts.push(category)
-                            return parts.join(" · ")
+                    Rectangle {
+                        id: installButton
+
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.installLink.length > 0
+                        radius: height / 2
+                        color: installMouse.pressed
+                               ? Theme.rgba(Theme.highlightBackgroundColor, Theme.highlightBackgroundOpacity)
+                               : Theme.rgba(Theme.highlightColor, 0.18)
+                        border.width: 1
+                        border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                        width: installLabel.implicitWidth + 2 * Theme.paddingLarge
+                        height: Theme.itemSizeExtraSmall
+
+                        Label {
+                            id: installLabel
+
+                            anchors.centerIn: parent
+                            text: Labels.installShort()
+                            font.pixelSize: Theme.fontSizeSmall
+                            color: installMouse.pressed ? Theme.highlightColor : Theme.primaryColor
                         }
-                        color: Theme.secondaryColor
-                        font.pixelSize: Theme.fontSizeExtraSmall
-                        horizontalAlignment: Text.AlignRight
-                        truncationMode: TruncationMode.Fade
+
+                        MouseArea {
+                            id: installMouse
+
+                            anchors.fill: parent
+                            onClicked: root.openInstall()
+                        }
                     }
                 }
             }
         }
     }
-
-    onClicked: root.activated()
 }
