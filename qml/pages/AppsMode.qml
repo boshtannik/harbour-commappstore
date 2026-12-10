@@ -2,10 +2,11 @@ import QtQuick 2.6
 import Sailfish.Silica 1.0
 import "../components"
 
-// Home section: New and Popular are vertical rows of full-width cards, while
-// Featured is a horizontal row of compact square cards. The whole section
-// header is one click target, so the title, the "All ›" label and the gap
-// between them all open the full list for that section.
+// Home section: the header greets the user and shows a snap-paging carousel of
+// four random apps. Below it, Featured is a horizontal row of compact square
+// cards, while New and Popular are vertical rows of full-width cards. The whole
+// section header is one click target, so the title, the "All ›" label and the
+// gap between them all open the full list for that section.
 //
 // The list fills the whole page and owns the header, so the pull-down menu is
 // attached to a full-screen flickable and drops from the very top of the
@@ -20,11 +21,61 @@ Item {
     signal appActivated(string sortKey, int appId)
     signal errorOccurred(string message)
 
+    // Home display order: the random highlights carousel comes first in the
+    // header, then the Featured section, then the remaining New/Popular rows.
+    property var sections: []
+    property var highlights: []
+    readonly property int dotSize: 4 * Math.max(6, Math.round(Theme.paddingSmall * 0.6))
+
+    function refreshHome() {
+        var featured = []
+        var rest = []
+        var pool = []
+        var seen = ({})
+
+        for (var i = 0; i < Store.home.length; ++i) {
+            var section = Store.home[i]
+            if (!section || !section.apps)
+                continue
+
+            if (section.key === "top_rated")
+                featured.push(section)
+            else
+                rest.push(section)
+
+            for (var j = 0; j < section.apps.length; ++j) {
+                var app = section.apps[j]
+                if (!app || seen[app.id])
+                    continue
+                seen[app.id] = true
+                pool.push({ "app": app, "sectionKey": section.key })
+            }
+        }
+
+        // Fisher-Yates shuffle: every load or refresh shows four different apps.
+        for (var k = pool.length - 1; k > 0; --k) {
+            var r = Math.floor(Math.random() * (k + 1))
+            var tmp = pool[k]
+            pool[k] = pool[r]
+            pool[r] = tmp
+        }
+
+        highlights = pool.slice(0, Math.min(4, pool.length))
+        sections = featured.concat(rest)
+    }
+
+    Component.onCompleted: refreshHome()
+
+    Connections {
+        target: Store
+        onCatalogUpdated: root.refreshHome()
+    }
+
     SilicaListView {
         id: list
 
         anchors.fill: parent
-        model: Store.home
+        model: root.sections
         cacheBuffer: height
 
         header: Column {
@@ -61,6 +112,81 @@ Item {
                     }
                     icon.source: "image://theme/icon-m-search"
                     onClicked: root.searchRequested()
+                }
+            }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * Theme.horizontalPageMargin
+                text: Labels.homeTagline()
+                color: Theme.secondaryColor
+                font.pixelSize: Theme.fontSizeSmall
+                wrapMode: Text.WordWrap
+            }
+
+            Item {
+                width: parent.width
+                height: Theme.paddingMedium
+            }
+
+            // Unnamed highlights carousel: four random apps drawn from all
+            // home sections. SnapOneItem settles at most one card per swipe,
+            // so every gesture advances exactly one page.
+            ListView {
+                id: highlightsPager
+
+                width: parent.width
+                height: highlightMeasure.childrenRect.height
+                orientation: ListView.Horizontal
+                snapMode: ListView.SnapOneItem
+                flickableDirection: Flickable.HorizontalFlick
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
+                cacheBuffer: width
+                model: root.highlights
+
+                property int currentPage: 0
+
+                onContentXChanged: {
+                    if (root.highlights.length === 0)
+                        return
+                    var page = Math.round(contentX / Math.max(1, width))
+                    page = Math.max(0, Math.min(page, root.highlights.length - 1))
+                    if (page !== currentPage)
+                        currentPage = page
+                }
+
+                delegate: AppRow {
+                    width: highlightsPager.width
+                    appData: modelData.app
+                    onActivated: root.appActivated(modelData.sectionKey,
+                                                   modelData.app.id)
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: root.highlights.length > 1
+                        ? root.dotSize + 2 * Theme.paddingSmall
+                        : 0
+
+                Row {
+                    anchors.centerIn: parent
+                    spacing: Theme.paddingSmall
+                    visible: root.highlights.length > 1
+
+                    Repeater {
+                        model: root.highlights.length
+
+                        Rectangle {
+                            width: root.dotSize
+                            height: root.dotSize
+                            radius: width / 2
+                            color: index === highlightsPager.currentPage
+                                   ? Theme.highlightColor
+                                   : Theme.rgba(Theme.primaryColor, 0.25)
+                        }
+                    }
                 }
             }
         }
@@ -137,6 +263,24 @@ Item {
             onExploreRequested: root.exploreRequested()
             onSearchRequested: root.searchRequested()
             onRefreshRequested: Store.loadCatalog(true)
+        }
+    }
+
+    // Hidden copies measure the tallest highlight card so the pager height
+    // matches its pages exactly. Opacity keeps childrenRect populated.
+    Row {
+        id: highlightMeasure
+
+        y: -10000
+        opacity: 0
+
+        Repeater {
+            model: root.highlights
+
+            AppRow {
+                width: list.width
+                appData: modelData.app
+            }
         }
     }
 

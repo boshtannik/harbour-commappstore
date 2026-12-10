@@ -14,6 +14,10 @@ QtObject {
     // === Navigation and sections =========================================
 
     function appTitle() { return qsTr("Community Apps") }
+    function homeTagline() {
+        return qsTr("Discover community apps") + "\n"
+             + qsTr("for your Sailfish OS")
+    }
     function about() { return qsTr("About") }
     function randomExplore() { return qsTr("Random explore") }
     function search() { return qsTr("Search") }

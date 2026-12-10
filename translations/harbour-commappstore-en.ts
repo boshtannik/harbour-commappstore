@@ -8,6 +8,16 @@
         <translation>Community Apps</translation>
     </message>
     <message>
+        <location filename="../qml/components/Labels.qml" line="17" />
+        <source>Discover community apps</source>
+        <translation>Discover community apps</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/Labels.qml" line="18" />
+        <source>for your Sailfish OS</source>
+        <translation>for your Sailfish OS</translation>
+    </message>
+    <message>
         <location filename="../qml/components/Labels.qml" line="16" />
         <location filename="../qml/components/Labels.qml" line="162" />
         <source>About</source>
