@@ -35,5 +35,32 @@ Item {
         asynchronous: true
         cache: true
         visible: status === Image.Ready && root.iconUrl.length > 0
+
+        // Icons fade in like the screenshots on an app page instead of
+        // popping in as soon as they are decoded.
+        opacity: 0
+
+        onSourceChanged: {
+            fadeIn.stop()
+            opacity = 0
+        }
+        onStatusChanged: {
+            if (status === Image.Error) {
+                fadeIn.stop()
+                opacity = 0
+            } else if (status === Image.Ready) {
+                fadeIn.restart()
+            }
+        }
+
+        NumberAnimation {
+            id: fadeIn
+            target: image
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: 360
+            easing.type: Easing.OutCubic
+        }
     }
 }

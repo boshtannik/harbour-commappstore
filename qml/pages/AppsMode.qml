@@ -27,6 +27,8 @@ Item {
     // Home display order: the random highlights carousel comes first in the
     // header, then Featured, Categories, Popular and finally New.
     property var sections: []
+    // The carousel auto-advances only while Home is the visible page.
+    property bool active: true
     property var highlights: []
     property var categoryColumns: []
     readonly property int highlightCount: 12
@@ -214,9 +216,17 @@ Item {
 
                 // A refresh builds a new random set, so start from page one.
                 onModelChanged: {
+                    if (pageScroll)
+                        pageScroll.stop()
                     contentX = 0
                     currentPage = 0
                 }
+
+                // A user gesture always wins over the auto-advance animation.
+                // After it ends, leave the carousel alone for a while before
+                // auto-advance resumes.
+                onMovementStarted: pageScroll.stop()
+                onMovementEnded: interactionCooldown.restart()
 
                 onContentXChanged: {
                     if (root.highlights.length === 0)
@@ -225,6 +235,65 @@ Item {
                     page = Math.max(0, Math.min(page, root.highlights.length - 1))
                     if (page !== currentPage)
                         currentPage = page
+                }
+
+                function scrollToPage(page, visibleDuration) {
+                    if (count === 0)
+                        return
+                    var targetPage = Math.max(0, Math.min(page, count - 1))
+                    currentPage = targetPage
+                    if (visibleDuration > 0) {
+                        pageScroll.duration = visibleDuration
+                        pageScroll.to = targetPage * width
+                        pageScroll.restart()
+                    } else {
+                        contentX = targetPage * width
+                    }
+                }
+
+                // Auto-advance one card at a time. After the last card the
+                // carousel rewinds to the first one instead of stopping.
+                function advancePage() {
+                    if (count <= 1)
+                        return
+                    if (currentPage >= count - 1)
+                        scrollToPage(0, 500)
+                    else
+                        scrollToPage(currentPage + 1, 400)
+                }
+
+                NumberAnimation {
+                    id: pageScroll
+                    target: highlightsPager
+                    property: "contentX"
+                    duration: 400
+                    easing.type: Easing.OutCubic
+                }
+
+                Timer {
+                    id: autoScrollTimer
+                    interval: 7200
+                    repeat: true
+                    // Do not fight the user: stop while the carousel is being
+                    // dragged or is still settling, and stay quiet off Home.
+                    running: root.active && root.highlights.length > 1
+                             && !highlightsPager.moving
+                             && !highlightsPager.dragging
+                             && !interactionCooldown.running
+                    onTriggered: highlightsPager.advancePage()
+                }
+
+                // After a manual swipe the first automatic step is delayed by
+                // 15 seconds; the normal 7.2-second cadence resumes after it.
+                Timer {
+                    id: interactionCooldown
+                    interval: 15000
+                    repeat: false
+                    onTriggered: {
+                        if (root.active && root.highlights.length > 1
+                                && !highlightsPager.moving)
+                            highlightsPager.advancePage()
+                    }
                 }
 
                 delegate: AppRow {

@@ -78,6 +78,7 @@ Page {
         id: appsMode
 
         anchors.fill: parent
+        active: page.status === PageStatus.Active
 
         onAboutRequested: page.openAbout()
         onExploreRequested: page.openExplore()
