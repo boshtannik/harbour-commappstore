@@ -19,7 +19,38 @@ const MAIN_QML: &str = "qml/harbour-commappstore.qml";
 /// Application name: selects the data directory and the argv[0] identity.
 const APP_NAME: &str = "harbour-commappstore";
 
+// libhybris keeps Android (bionic) TLS slots right after the thread pointer.
+// On aarch64 glibc puts the executable's own TLS block (Rust std's
+// thread-locals) at TP+16, on top of those slots, so the Android linker reads
+// a Rust value as a pointer while EGL loads and segfaults. A 256-byte-aligned
+// TLS anchor moves the whole block to TP+256, past the slots.
+#[cfg(target_arch = "aarch64")]
+std::arch::global_asm!(
+    ".section .tbss.hybris_tls_anchor,\"awT\",@nobits",
+    ".p2align 8",
+    "hybris_tls_anchor:",
+    ".zero 8",
+    ".text",
+    ".p2align 2",
+    ".globl hybris_tls_anchor_addr",
+    ".type hybris_tls_anchor_addr, %function",
+    "hybris_tls_anchor_addr:",
+    "mrs x0, tpidr_el0",
+    "add x0, x0, #:tprel_hi12:hybris_tls_anchor, lsl #12",
+    "add x0, x0, #:tprel_lo12_nc:hybris_tls_anchor",
+    "ret",
+);
+
+#[cfg(target_arch = "aarch64")]
+extern "C" {
+    fn hybris_tls_anchor_addr() -> *mut u8;
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Referencing the anchor keeps --gc-sections from dropping it.
+    #[cfg(target_arch = "aarch64")]
+    std::hint::black_box(unsafe { hybris_tls_anchor_addr() });
+
     qml_register_type::<AppBridge>(
         CStr::from_bytes_with_nul(b"HarbourCommappstore\0")?,
         1,
