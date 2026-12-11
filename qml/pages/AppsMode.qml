@@ -241,7 +241,11 @@ Item {
                     if (count === 0)
                         return
                     var targetPage = Math.max(0, Math.min(page, count - 1))
-                    currentPage = targetPage
+                    // Do not set currentPage here: onContentXChanged already
+                    // tracks the scroll position, and setting it to the target
+                    // first makes the dots jump back and forth for half of the
+                    // animation. The dots then follow the same rule as a
+                    // manual swipe.
                     if (visibleDuration > 0) {
                         pageScroll.duration = visibleDuration
                         pageScroll.to = targetPage * width
@@ -252,12 +256,14 @@ Item {
                 }
 
                 // Auto-advance one card at a time. After the last card the
-                // carousel rewinds to the first one instead of stopping.
+                // carousel jumps back to the first one instead of stopping;
+                // animating across all twelve pages would make the dots race
+                // backwards.
                 function advancePage() {
                     if (count <= 1)
                         return
                     if (currentPage >= count - 1)
-                        scrollToPage(0, 500)
+                        scrollToPage(0, 0)
                     else
                         scrollToPage(currentPage + 1, 400)
                 }
