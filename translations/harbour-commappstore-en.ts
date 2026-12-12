@@ -55,6 +55,16 @@
     </message>
     <message>
         <location filename="../qml/components/Labels.qml" line="23" />
+        <source>Publish new app</source>
+        <translation>Publish new app</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/Labels.qml" line="24" />
+        <source>Open website</source>
+        <translation>Open website</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/Labels.qml" line="23" />
         <location filename="../qml/components/Labels.qml" line="24" />
         <source>All</source>
         <translation>All</translation>

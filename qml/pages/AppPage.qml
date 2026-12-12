@@ -72,7 +72,7 @@ Page {
         initialIndex: page.initialIndex
         active: page.status === PageStatus.Active
         showShare: page.shareUrl.length > 0
-        showExplore: true
+        showExplore: false
         showInstall: true
 
         onDeveloperRequested: pageStack.push(Qt.resolvedUrl("DeveloperPage.qml"),

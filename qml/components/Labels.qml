@@ -25,6 +25,8 @@ QtObject {
     function refresh() { return qsTr("Refresh") }
     function share() { return qsTr("Share") }
     function openRepository() { return qsTr("Open repository") }
+    function publishNewApp() { return qsTr("Publish new app") }
+    function openWebsite() { return qsTr("Open website") }
     function all() { return qsTr("All") }
     function viewAll() { return qsTr("All") }
 

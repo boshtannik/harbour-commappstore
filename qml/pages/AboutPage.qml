@@ -8,7 +8,6 @@ Page {
     SilicaFlickable {
         anchors.fill: parent
         contentHeight: column.height + Theme.paddingLarge
-        boundsBehavior: Flickable.StopAtBounds
 
         Column {
             id: column
@@ -156,6 +155,18 @@ Page {
                     font.pixelSize: Theme.fontSizeSmall
                     color: Theme.secondaryColor
                 }
+            }
+        }
+
+        PullDownMenu {
+            MenuItem {
+                text: Labels.publishNewApp()
+                onClicked: Qt.openUrlExternally("https://harpoon-store.manisak.com/add")
+            }
+
+            MenuItem {
+                text: Labels.openWebsite()
+                onClicked: Qt.openUrlExternally("https://harpoon-store.manisak.com/")
             }
         }
     }
