@@ -17,7 +17,7 @@
 - **Swipe through something random.** Use Random explore to flip through a shuffled stack of the whole catalog.
 - **Install with Harpoon.** The install button opens Harpoon with the repository already filled in. Nothing is installed silently.
 - **Share apps.** Send a link to an app to a friend.
-- **Use it in English or Russian.** The interface follows the system language.
+- **Use it in your language.** English, Russian, French, Italian, German, Ukrainian and Finnish are supported; the interface follows the system language.
 
 ## Why it's convenient
 
